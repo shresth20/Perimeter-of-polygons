@@ -1,0 +1,25 @@
+- generic [active] [ref=f36e1]:
+  - main [ref=f36e2]:
+    - generic [ref=f36e4]:
+      - generic:
+        - heading "Perimeter of Polygons" [level=1]
+        - progressbar "Loading the lesson" [ref=f36e5]:
+          - generic [ref=f36e7]:
+            - generic [ref=f36e8]: Loading
+            - generic [ref=f36e9]: 31%
+  - group "Page controls (development)" [ref=f36e12]:
+    - generic [ref=f36e13]: 1/8 · page 1
+    - combobox "Jump to a page" [ref=f36e14] [cursor=pointer]:
+      - option "1. Welcome" [selected]
+      - option "2. Perimeter or area?"
+      - option "3. Rectangle, square, triangle"
+      - option "4. Name the polygons"
+      - option "5. Regular or irregular"
+      - option "6. Regular perimeters"
+      - option "7. An irregular heptagon"
+      - option "8. The end"
+    - button "« Back" [disabled] [ref=f36e15]
+    - button "Skip »" [ref=f36e16] [cursor=pointer]
+    - button "Next ›" [ref=f36e17] [cursor=pointer]
+    - button "↺ Replay" [ref=f36e18] [cursor=pointer]
+    - button "✕" [ref=f36e19] [cursor=pointer]

@@ -347,7 +347,7 @@
 
 /* The working under the bird, where the answers stood (pages.js perchSum):
    "Perimeter:" over the sum, on one line with its total -- large type set
-   straight on the ice, no card behind it, and flat letters with no white
+   straight on the board, no card behind it, and flat letters with no white
    halo, as the shape's own labels are. */
 .perch .card--perch {
   position: relative;

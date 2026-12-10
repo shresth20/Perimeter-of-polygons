@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="css/responsive.css" />
 </head>
 <body>
-  <!-- Snow drifting down behind everything (js/scenery.js fills it). -->
+  <!-- The night sky's stars and the snow, behind everything (js/scenery.js
+       draws them on a canvas). -->
   <div class="snow" id="snow" aria-hidden="true"></div>
 
   <main id="app">
@@ -38,18 +39,6 @@
       <div class="hopper" id="hopper" aria-hidden="true"></div>
 
       <section class="board" id="board" aria-hidden="true">
-        <!-- The ice: faint cracks across the slab. Decoration only. -->
-        <div class="board__cracks" aria-hidden="true">
-          <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
-            <path d="M0 640 L180 600 L260 620 L420 560 L470 580" />
-            <path d="M260 620 L300 700 L340 712" />
-            <path d="M1600 300 L1420 340 L1340 330 L1200 380 L1130 372" />
-            <path d="M1340 330 L1310 250 L1280 236" />
-            <path d="M700 900 L760 800 L800 790 L860 700" />
-            <path d="M1020 0 L1000 70 L940 110" />
-          </svg>
-        </div>
-
         <header class="board__top" id="boardTop">
           <div class="prompt" id="prompt">
             <div class="prompt__mascot" id="slotHeader"></div>
@@ -95,7 +84,7 @@
       <!-- One element for a beat finished by SEVERAL actions to announce on. -->
       <span id="gate" hidden></span>
 
-      <!-- Next: a berry-red disc with a white arrow. -->
+      <!-- Next: a gold disc with a white arrow, the welcome's Play in small. -->
       <button class="next-btn" id="nextBtn" type="button" hidden data-i18n-attr="aria-label:a11yNext" aria-label="Next">
         <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
           <defs>
@@ -116,28 +105,43 @@
       <!-- Play again, at the end, in Next's corner. -->
       <button class="restart-btn" id="restartBtn" type="button" hidden>
         <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-          <path d="M63 27.5 A26 26 0 1 1 37 27.5" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" />
-          <path d="M51 19.5 L41.8 39.8 L28.8 17.2 Z" fill="var(--ink)" stroke="var(--ink)" stroke-width="8" stroke-linejoin="round" />
+          <path d="M63 27.5 A26 26 0 1 1 37 27.5" fill="none" stroke="var(--restart-ink)" stroke-width="12" stroke-linecap="round" />
+          <path d="M51 19.5 L41.8 39.8 L28.8 17.2 Z" fill="var(--restart-ink)" stroke="var(--restart-ink)" stroke-width="8" stroke-linejoin="round" />
         </svg>
         <span data-i18n="btnRestart">Play again</span>
       </button>
     </div>
 
-    <!-- Welcome, over everything until Start is pressed. -->
+    <!-- Welcome, over everything until Start is pressed. The winter market
+         (bg.webp) covers the window; the stars and snow are one canvas
+         (js/scenery.js); the title and Play stand in #welcomeStage, a box of
+         the picture's own shape, where tools/build_art.py measured them. -->
     <section class="welcome" id="welcome">
       <div class="welcome__flakes" id="welcomeFlakes" aria-hidden="true"></div>
-      <h1 class="welcome__title" id="welcomeTitle">
-        <span class="t1" data-i18n="uiTitleTop">Perimeter of</span>
-        <span class="t2" data-i18n="uiTitleBottom">Polygons</span>
-      </h1>
-      <div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-           aria-valuenow="0" data-i18n-attr="aria-label:loadingAria">
-        <span class="loader__body">
-          <span class="loader__text"><span data-i18n="loadingLabel"></span><span class="loader__pct" id="loaderPct"></span></span>
-          <span class="loader__line"><span class="loader__fill" id="loaderFill"></span></span>
-        </span>
+      <div class="welcome__stage" id="welcomeStage">
+        <h1 class="welcome__title" id="welcomeTitle">
+          <img class="welcome__logo" src="assets/images/welcome-title.webp" alt="" draggable="false" />
+          <span class="welcome__name">
+            <span class="t1" data-i18n="uiTitleTop">Perimeter of</span>
+            <span class="t2" data-i18n="uiTitleBottom">Polygons</span>
+          </span>
+        </h1>
+        <div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="0" data-i18n-attr="aria-label:loadingAria">
+          <span class="loader__body">
+            <span class="loader__text"><span data-i18n="loadingLabel"></span><span class="loader__pct" id="loaderPct"></span></span>
+            <span class="loader__line"><span class="loader__fill" id="loaderFill"></span></span>
+          </span>
+        </div>
+        <!-- Play: the gold button on its own, a warm light on the snow beneath. -->
+        <button class="start-btn" id="startBtn" type="button" hidden
+                data-i18n-attr="aria-label:btnStart" aria-label="Start">
+          <span class="start-btn__pool" aria-hidden="true"></span>
+          <span class="start-btn__body" aria-hidden="true">
+            <img class="start-btn__face" src="assets/images/welcome-play.webp" alt="" draggable="false" />
+          </span>
+        </button>
       </div>
-      <button class="start-btn" id="startBtn" type="button" hidden data-i18n="btnStart">Start</button>
     </section>
 
     <!-- A phone held upright: turn it sideways to play (css/style.css shows
@@ -169,6 +173,7 @@
   <script src="js/mathtext.js"></script>
   <script src="js/typer.js"></script>
   <script src="js/mascot.js"></script>
+  <script src="js/sky-data.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/shapes.js"></script>
   <script src="js/animations.js"></script>

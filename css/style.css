@@ -1,13 +1,14 @@
 /* ==========================================================================
-   Perimeter of Polygons -- base layer: the ice theme
-   A frozen lake (assets/images/bg.png) with a frosted-ice board floating on
-   it, Swiftee on the header, snow drifting behind. Every colour below is a
-   token; no scene writes a raw hex value.
+   Perimeter of Polygons -- base layer: a winter night market
+   The market at night (assets/images/bg.png, as bg.webp) with its stars
+   twinkling and snow falling (js/scenery.js), a cream board in an orange
+   frame standing in front of it (board.webp), Swiftee on the header. Every
+   colour below is a token; no scene writes a raw hex value.
    ========================================================================== */
 
 /* ---- Fonts (bundled, offline only) ----------------------------------------
-   Lilita One for the title, headings, numbers and every word set on the
-   figure; Baloo 2 for the lines the bird says. */
+   Lilita One for the headings, numbers and every word set on the figure;
+   Baloo 2 for the lines the bird says. */
 @font-face {
   font-family: "Lilita One";
   src: url("../assets/fonts/trig_text/trigtext-regular.woff2") format("woff2");
@@ -25,42 +26,39 @@
    Tokens
    ========================================================================== */
 :root {
-  /* ---- the ice palette ---------------------------------------------- */
-  --ink:        #1A3A6B;     /* deep lake blue: every word                */
-  --ink-soft:   #4D6C9C;
+  /* ---- the palette ---------------------------------------------------------
+     Indigo for every word; the royal blue of the title's outline for rims,
+     lines and dashes (the --ice-* family); the board's cream and orange; the
+     gold of Play; the red of the holly berries. */
+  --ink:        #2B2F6E;     /* indigo: every word                          */
+  --ink-soft:   #5D629A;
   --snow:       #FFFFFF;
-  --ice-1:      #EEF8FF;     /* the board's frost                          */
-  --ice-2:      #CDEBFB;
-  --ice-3:      #8FD4F7;
-  --ice-deep:   #2A9BD8;     /* rims, dashes, the slider track            */
-  --ice-ink:    #1474B8;
+  --ice-1:      #EFF4FF;     /* the palest blue: pill and card faces       */
+  --ice-2:      #D8E5FF;
+  --ice-3:      #A9C3F6;
+  --ice-deep:   #3364D6;     /* royal blue: rims, dashes, the slider track  */
+  --ice-ink:    #1F43AE;     /* deep blue: card titles, the lit inside      */
 
-  --berry:      #F2605F;     /* the berries in the art: Next, wrong-ish   */
-  --berry-deep: #C83E3E;
-  --gold:       #F8C94A;     /* the cabin's window light                   */
-  --gold-deep:  #D59E17;
-  --mint:       #6FE0C8;
-  --mint-deep:  #27AE95;
-  --lavender:   #A99CFF;
-  --lavender-deep: #6757DF;
-  --pink:       #FF7EB6;
-  --pink-deep:  #DF3F89;
-  --teal:       #2BB3C9;
-  --teal-deep:  #157F92;
-  --orange:     #F7A043;
-  --orange-deep:#D9741A;
+  --berry:      #EE4A55;     /* the holly's berries: Play again             */
+  --berry-deep: #B8202E;
+  --gold:       #FFC531;     /* Play's face                                 */
+  --gold-deep:  #E0950B;
+  --orange:     #FF9F45;     /* the board's frame                           */
+  --orange-deep:#E46F12;
+  --lavender:   #A68BFF;
+  --lavender-deep: #6C4FE3;
 
   /* ---- the figure palette ------------------------------------------------
      Every side of a shape, the label written beside it, its term in the
-     working, and the confetti. Green (#18D6A0, #B7EA33) and red (#FF6A58)
-     are kept out of it on purpose: in this game they mean right and wrong,
-     and nothing decorative wears them. */
-  --fig-periwinkle: #6F8BFF;
-  --fig-orange:     #FFA93A;
-  --fig-pink:       #FF6FA8;
-  --fig-lavender:   #C48AFF;
-  --fig-sky:        #3BC6FF;
-  --fig-yellow:     #FFDF50;
+     working, and the confetti: six clear inks that read on the cream board.
+     Green and red are kept out of it on purpose: in this game they mean
+     right and wrong, and nothing decorative wears them. */
+  --fig-periwinkle: #3F6BF0;   /* royal blue    */
+  --fig-orange:     #FF8417;   /* tangerine     */
+  --fig-pink:       #EC4C93;   /* raspberry     */
+  --fig-lavender:   #9257F2;   /* violet        */
+  --fig-sky:        #0EA5D6;   /* glacier blue  */
+  --fig-yellow:     #E39E00;   /* amber         */
 
   /* ---- the sides of a shape: one ink per side LENGTH, in this order ------
      The most distinct inks first, so a shape of two or three lengths (a
@@ -74,82 +72,67 @@
   --side-5: var(--fig-yellow);
 
   /* ---- right and wrong ------------------------------------------------- */
-  --right-fill:   #7BE49A;
-  --right-border: #26A94B;
-  --wrong-fill:   #FF8A8A;
-  --wrong-border: #E03A3A;
+  --right-fill:   #74DB9A;
+  --right-border: #1E9E57;
+  --wrong-fill:   #FF8F8F;
+  --wrong-border: #DB3340;
 
   /* ---- the shapes' insides ---------------------------------------------- */
-  --shape-fill:      color-mix(in srgb, var(--ice-3) 42%, var(--snow));
-  --shape-fill-deep: color-mix(in srgb, var(--ice-deep) 38%, var(--snow));
-  --shape-line:      var(--ink);
+  --shape-fill:      #D6E4FB;          /* a clear ice blue on the cream      */
+  --shape-fill-deep: #BCD1F7;
+  --shape-line:      #2A55B8;          /* the deep blue of the title's outline */
   --shape-black:     var(--ink);       /* the polygons drawn alike (sections 4-5), and
                                           the strokes marking equal sides: the
-                                          game's own dark blue, not black */
+                                          game's own indigo, not black */
   /* The warm-up's one colour pair, the same on every shape: the perimeter
-     is a yellow boundary, the area a dark blue inside, blinking over the
+     is a gold boundary, the area a deep blue inside, blinking over the
      card's light blue. */
-  --area-wash:       var(--ice-3);     /* every card's inside: a light blue     */
-  --area-lit:        var(--ice-ink);   /* the lit inside: a dark blue           */
+  --area-wash:       #BFD4FA;          /* every card's inside: a light blue     */
+  --area-lit:        var(--ice-ink);   /* the lit inside: a deep blue           */
   --area-rim:        color-mix(in srgb, var(--ice-deep) 45%, var(--ice-3)); /* its edge, plain */
-  --perim-glow:      var(--gold);
+  --perim-glow:      #FFB51C;
 
-  /* ---- surfaces --------------------------------------------------------- */
-  --board-bg:   color-mix(in srgb, var(--snow) 78%, var(--ice-2));
-  --board-rim:  var(--snow);
-  --frost-line: color-mix(in srgb, var(--ice-deep) 22%, transparent);
-
-  /* The centre-stage bubble (welcome, interludes, the end): a pale, light
-     yellow on the icy lake, a softened gold of Start and the cabin's light.
-     The glow is kept faint so it does not wash yellow over the bird. The
-     perch's bubble keeps its own ice colours (.bubble--perch). */
-  --bubble-bg:       #FFF8D9;
-  --bubble-rim:      color-mix(in srgb, var(--gold) 80%, var(--snow));
+  /* The centre-stage bubble (welcome, interludes, the end): cream in the
+     board's orange frame, on the snowy market. The glow is kept faint so it
+     does not wash over the bird. The perch's bubble keeps its own blue
+     (.bubble--perch). */
+  --bubble-bg:       #FFF9EF;
+  --bubble-rim:      var(--orange);
   --bubble-ink:      var(--ink);
   --bubble-shine:    var(--snow);
-  --bubble-glow:     color-mix(in srgb, var(--gold) 28%, transparent);
-  --bubble-glow-dim: color-mix(in srgb, var(--gold) 10%, transparent);
+  --bubble-glow:     color-mix(in srgb, #FFD37A 34%, transparent);
+  --bubble-glow-dim: color-mix(in srgb, #FFD37A 12%, transparent);
 
-  --page-bg:      var(--ice-3);
-  --page-bg-deep: var(--ice-deep);
+  --page-bg:      #2342B0;     /* the sky, under the picture while it loads */
+  --page-bg-deep: #0F1F6E;
 
   /* ---- raised controls -------------------------------------------------- */
-  --horizon:     color-mix(in srgb, var(--ice-deep) 36%, var(--ice-2));
-  --button-bg:   var(--ice-1);
-  --button-text: var(--ink);
-
-  /* Start: a yellow button, the gold of "Polygons" in the welcome art. */
-  --start-face-1: #FFF3B0;
-  --start-face-2: var(--gold);
-  --start-face-3: #F2AE24;
-  --start-rim:    #FFF6CC;
-  --start-wall:   var(--orange-deep);
-  --start-text:   #7A3B05;
-
   --pill-border:   var(--ice-deep);
-  --pill-face-mid: color-mix(in srgb, var(--ice-2) 45%, var(--snow));
-  --pill-face-low: color-mix(in srgb, var(--ice-3) 55%, var(--snow));
-  --pill-wall:     color-mix(in srgb, var(--ice-ink) 80%, var(--horizon));
+  --pill-face-mid: #F4F8FF;
+  --pill-face-low: #DFEAFF;
+  --pill-wall:     #2347A8;
 
-  --next-rim:    var(--berry-deep);
-  --next-face-1: color-mix(in srgb, var(--berry) 50%, var(--snow));
-  --next-face-2: var(--berry);
-  --next-face-3: color-mix(in srgb, var(--berry) 70%, var(--berry-deep));
+  /* Next: a gold disc in a blue ring, the welcome's Play in small. */
+  --next-rim:    #2347B5;
+  --next-face-1: #FFE98C;
+  --next-face-2: var(--gold);
+  --next-face-3: #F59E0B;
   --next-arrow:  var(--snow);
 
-  --glow-board:      color-mix(in srgb, var(--snow) 70%, transparent);
-  --glow-board-soft: color-mix(in srgb, var(--ice-2) 55%, transparent);
-  --glow-board-dim:  color-mix(in srgb, var(--ice-deep) 25%, transparent);
-  --shadow-soft: color-mix(in srgb, var(--ink) 18%, transparent);
-  --shadow-deep: color-mix(in srgb, var(--ink) 32%, transparent);
+  /* Play again: a berry-red pill. */
+  --restart-ink:    var(--snow);
+  --restart-face-1: #FF8189;
+  --restart-face-2: var(--berry);
+  --restart-face-3: #D8323F;
+  --restart-wall:   #9C1826;
+
+  --shadow-soft: color-mix(in srgb, #141850 18%, transparent);
+  --shadow-deep: color-mix(in srgb, #141850 32%, transparent);
 
   --font-display: "Lilita One", "Baloo 2", system-ui, sans-serif;
   --font-body: "Baloo 2", system-ui, sans-serif;
 
-  --art-page: url("../assets/images/bg.png");
-  /* The welcome's painting (title and bird drawn in): welcome.png as a jpg.
-     js/scenery.js lets snowflakes fall over it. */
-  --art-welcome: url("../assets/images/welcome-bg.jpg");
+  --art-page: url("../assets/images/bg.webp");
 
   /* ---- stacking ---------------------------------------------------------- */
   --z-snow: 0;
@@ -197,9 +180,10 @@ body {
   background-color: var(--page-bg);
 }
 
-/* ---- Snowfall ----------------------------------------------------------
-   A few dozen flakes drifting down behind everything. Transform and opacity
-   only; they stop under reduced motion. Built by js/scenery.js. */
+/* ---- The sky ----------------------------------------------------------
+   The night sky's stars twinkling where the picture has them, and snow
+   falling: one canvas behind everything (js/scenery.js). The welcome has
+   a canvas of its own the same way. */
 .snow {
   position: fixed;
   inset: 0;
@@ -207,16 +191,14 @@ body {
   pointer-events: none;
   overflow: hidden;
 }
-.snow__flake {
+.sky__canvas {
   position: absolute;
-  top: -4vh;
   left: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, var(--snow) 0%, color-mix(in srgb, var(--snow) 70%, transparent) 55%, transparent 72%);
-  opacity: 0;
-  will-change: transform, opacity;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 /* ---- Shell -------------------------------------------------------------- */
@@ -234,58 +216,40 @@ body {
 }
 
 /* ==========================================================================
-   The board -- a slab of frosted ice
+   The board -- cream, in an orange frame
+   assets/images/board.webp is the frame stretched to 16:9 with a soft
+   shadow baked in round it (tools/build_art.py): 36 px of it either side,
+   30 above and 64 below a 1568 x 882 frame. It is laid under the board as
+   one picture, so nothing here blurs or filters what is behind it.
    ========================================================================== */
 .board {
+  --board-edge: 3px;            /* the transparent border the stage's sizes count */
   position: absolute;
   inset: 0;
   z-index: var(--z-board);
   display: grid;
   grid-template-rows: var(--row-top) minmax(0, 1fr) var(--row-bottom);
   padding: var(--board-pad-y) var(--board-pad-x);
-  border-radius: clamp(20px, calc(var(--board-w) * .0225), 36px);
-  border: 3px solid var(--board-rim);
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--snow) 74%, transparent) 0%,
-      color-mix(in srgb, var(--ice-1) 70%, transparent) 55%,
-      color-mix(in srgb, var(--ice-2) 66%, transparent) 100%);
-  -webkit-backdrop-filter: blur(7px) saturate(1.1);
-  backdrop-filter: blur(7px) saturate(1.1);
-  /* No top-only highlight here: the rim is the same 3px on every side. */
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ice-3) 45%, transparent),
-    0 0 14px 0 var(--glow-board),
-    0 0 34px 8px var(--glow-board-soft),
-    0 22px 48px var(--shadow-deep);
+  border-radius: calc(var(--board-w) * .038);
+  border: var(--board-edge) solid transparent;
   opacity: 0;
   visibility: hidden;
+}
+.board::before {
+  content: "";
+  position: absolute;
+  left:   calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .02296);
+  right:  calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .02296);
+  top:    calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .03401);
+  bottom: calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .07256);
+  background: url("../assets/images/board.webp") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
 }
 .board.show { opacity: 1; visibility: visible; }
 .board.is-headless { --row-top: 0%; }
 .board.is-bare { --row-top: 0%; --row-bottom: 0%; }
 .board:not(:has(.board__bottom > :not([hidden]))) { --row-bottom: 0%; }
 .board { transition: grid-template-rows .45s ease; }
-
-/* The faint cracks in the ice: a few hairlines across the slab, in the
-   ice's own ink, so the surface reads as ice and not as paper. */
-.board__cracks {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: .55;
-}
-.board__cracks svg { width: 100%; height: 100%; display: block; }
-.board__cracks path {
-  fill: none;
-  stroke: var(--frost-line);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 
 .board__top {
   position: relative;
@@ -494,6 +458,8 @@ body {
   outline: none;
 }
 .next-btn:focus-visible { outline: 3px solid var(--ice-ink); outline-offset: 3px; }
+.restart-btn:hover { filter: brightness(1.05); }
+.restart-btn:focus-visible { outline: 3px solid var(--ice-ink); outline-offset: 3px; }
 .next-btn svg { width: 100%; height: 100%; display: block; }
 
 .restart-btn {
@@ -507,13 +473,16 @@ body {
   align-items: center;
   gap: .4em;
   padding: .35em 1.1em .4em .8em;
-  border: 3px solid var(--pill-border);
+  border: 3px solid var(--berry-deep);
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--snow) 0%, var(--pill-face-mid) 55%, var(--pill-face-low) 100%);
-  box-shadow: 0 var(--edge) 0 var(--pill-wall), 0 calc(var(--edge) + 3px) 10px var(--shadow-soft);
+  background: linear-gradient(180deg, var(--restart-face-1) 0%, var(--restart-face-2) 55%, var(--restart-face-3) 100%);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--snow) 45%, transparent),
+              0 var(--edge) 0 var(--restart-wall), 0 calc(var(--edge) + 3px) 10px var(--shadow-soft);
   font-family: var(--font-display);
   font-size: clamp(14px, calc(var(--board-w) * .01625), 24px);
-  color: var(--ink);
+  letter-spacing: .4px;
+  color: var(--restart-ink);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--restart-wall) 60%, transparent);
   cursor: pointer;
   translate: 0 var(--sink);
   opacity: 0;
@@ -613,7 +582,7 @@ body {
    The board split 50 / 50: the shape stands in the left half, and the right
    half is this pane, laid out exactly as the circle game's formula pane
    (circle-skill-2, .cf-pane in css/circum.css). Only the layout and the
-   behaviour are the circle's -- every colour here is the ice palette's.
+   behaviour are the circle's -- every colour here is this game's palette.
      A size container, so the bird, its bubble and the row under it are
    measured against THIS half (cqw / cqh) and hold at every board size. The
    bird stands at the pane's left, a little above the middle -- between the
@@ -687,20 +656,20 @@ body {
 .perch__answers > .card { position: relative; }
 
 /* ---- the bubble over the bird's head ---------------------------------------
-   The circle's side-pane bubble, drawn in ice: a rim deepening toward the
+   The circle's side-pane bubble, drawn in blue: a rim deepening toward the
    foot round a white face, a bevel and a gloss inside it, three soft shadows
    lifting box and tail together. A verdict recolours the whole drawing --
    rim, face, tail and words -- green for a right answer, red for a wrong
    one. The hues are registered as colours, so the recolour is eased (a
    gradient cannot be transitioned; the colours it is drawn from can). Where
    @property is not understood the recolour is a cut, and nothing else
-   changes. Initial values: the ice palette's (--ice-3, --ice-deep, ...). */
-@property --perch-rim      { syntax: '<color>'; inherits: true; initial-value: #8FD4F7; }
-@property --perch-rim-low  { syntax: '<color>'; inherits: true; initial-value: #2A9BD8; }
-@property --perch-face     { syntax: '<color>'; inherits: true; initial-value: #E6F5FE; }
-@property --perch-face-mid { syntax: '<color>'; inherits: true; initial-value: #F5FBFF; }
-@property --perch-lip      { syntax: '<color>'; inherits: true; initial-value: #1474B8A6; }
-@property --perch-shade    { syntax: '<color>'; inherits: true; initial-value: #2A9BD840; }
+   changes. Initial values: the palette's blues (--ice-3, --ice-deep, ...). */
+@property --perch-rim      { syntax: '<color>'; inherits: true; initial-value: #A9C3F6; }
+@property --perch-rim-low  { syntax: '<color>'; inherits: true; initial-value: #3364D6; }
+@property --perch-face     { syntax: '<color>'; inherits: true; initial-value: #E9F0FF; }
+@property --perch-face-mid { syntax: '<color>'; inherits: true; initial-value: #F6F9FF; }
+@property --perch-lip      { syntax: '<color>'; inherits: true; initial-value: #1F43AEA6; }
+@property --perch-shade    { syntax: '<color>'; inherits: true; initial-value: #3364D640; }
 
 /* Placed by the tail's tip, as every bubble is: on the head's outline just
    above its right eyebrow, 66% across the cell and 21% down it. The box is
@@ -814,25 +783,82 @@ body {
 
 /* ==========================================================================
    Welcome
+   The winter market covers the window; one canvas over it carries the snow
+   and the golden sparkles round the title (js/scenery.js). The title, the
+   loading line and Play stand in .welcome__stage, a box of the picture's
+   own shape (1671 x 941): every place below is a share of that box, taken
+   from the design (tools/ref/welcome-ref.png, measured by
+   tools/build_art.py), and 1cqw is 1% of its width.
    ========================================================================== */
 .welcome {
   position: absolute;
   inset: 0;
   z-index: var(--z-welcome);
-  display: grid;
-  grid-template-rows: 1fr auto;
-  justify-items: center;
-  padding: 0 clamp(16px, 5vw, 80px) clamp(28px, 12vh, 140px);
   overflow: hidden;
+  container-type: size;
   background:
-    var(--art-welcome) center / cover no-repeat,
+    var(--art-page) center / cover no-repeat,
     linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-deep) 100%);
 }
 .welcome[hidden] { display: none; }
 
-/* The title is painted into the welcome art, so the lettering here is kept
-   for screen readers only (and still faded out by welcomeOut). */
+/* The snow and the sparkles: a canvas the size of the window. */
+.welcome__flakes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The picture's shape, centred: as the picture itself is laid (cover), but
+   never more than 12% beyond the window, so on a very wide or a very square
+   screen the title and Play stay whole. On a 16:9 or 16:10 screen it IS
+   the picture, to the pixel. */
+.welcome__stage {
+  --stage-in: min(100cqw, 100cqh * 1671 / 941);
+  --stage-over: max(100cqw, 100cqh * 1671 / 941);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(var(--stage-over), var(--stage-in) * 1.12);
+  aspect-ratio: 1671 / 941;
+  translate: -50% -50%;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.welcome__stage > * { pointer-events: auto; }
+
+/* ---- the title ----------------------------------------------------------
+   welcome-title.webp (1307 x 511) at 0.848 of its size, centred on (839,
+   316) of the picture. It drops in when the page opens, then floats. The
+   words themselves are kept for screen readers (and the h1 is what
+   welcomeOut fades). */
 .welcome__title {
+  position: absolute;
+  left: 17.04%;
+  top: 10.55%;
+  width: 66.33%;
+  margin: 0;
+  pointer-events: none;
+}
+.welcome__logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  animation:
+    title-in .9s cubic-bezier(.34, 1.56, .64, 1) .1s backwards,
+    title-float 4.4s ease-in-out 1s infinite;
+}
+@keyframes title-in {
+  from { opacity: 0; transform: translateY(-6%) scale(.88); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes title-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-1.6%); }
+}
+.welcome__name {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -843,46 +869,18 @@ body {
   white-space: nowrap;
 }
 
-/* Snowflakes falling slowly from the painting's sky. The box is sized and
-   placed by js/scenery.js to sit exactly over the cover-fitted art. */
-.welcome__flakes {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.wflake {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 40px;
-  height: 40px;
-  overflow: visible;
-  color: var(--snow);
-  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--ice-ink) 35%, transparent));
-}
-.wflake--speck {
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 40%, var(--snow) 0%, color-mix(in srgb, var(--snow) 70%, transparent) 55%, transparent 72%);
-  filter: none;
-}
-
-/* ---- the loading line, where Start will stand ---------------------------- */
+/* ---- the loading line, where Play will stand ------------------------------ */
 .loader {
-  grid-row: 2;
-  grid-column: 1;
-  align-self: center;
-  justify-self: center;
-  position: relative;
-  width: clamp(240px, 32vw, 440px);
+  position: absolute;
+  left: 49.88%;
+  top: 77.63%;
+  translate: -50% -50%;
+  width: 25cqw;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(30px, 5vh, 40px);
-  color: var(--snow);
-  padding: clamp(8px, 1.8vh, 18px) 0;
-  border: 4px solid transparent;
+  font-size: clamp(22px, 2.7cqw, 46px);
+  color: var(--ink);
+  padding: .4em 0;
   animation: loader-in .4s cubic-bezier(.2, .8, .3, 1) backwards;
   transition: opacity .26s cubic-bezier(.5, 0, .75, 0), transform .26s cubic-bezier(.5, 0, .75, 0);
 }
@@ -892,26 +890,27 @@ body {
 .loader__body {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; justify-content: center;
-  gap: clamp(6px, 1.2vh, 10px);
+  gap: .22em;
 }
 .loader__text {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding: 0 2px; font-size: .5em; letter-spacing: .6px; white-space: nowrap;
-  text-shadow: 0 2px 0 var(--ice-ink), 0 0 10px color-mix(in srgb, var(--ice-ink) 60%, transparent);
+  padding: 0 .1em; font-size: .5em; letter-spacing: .6px; white-space: nowrap;
+  text-shadow: 0 0 .3em var(--snow), 0 0 .6em var(--snow);
 }
 .loader__pct { font-variant-numeric: tabular-nums; }
 .loader__line {
   position: relative; overflow: hidden;
-  height: clamp(6px, 1.1vh, 9px);
+  height: .26em;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--snow) 30%, transparent);
-  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ice-ink) 50%, transparent),
-              0 0 0 1px color-mix(in srgb, var(--snow) 30%, transparent);
+  background: color-mix(in srgb, var(--snow) 70%, transparent);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--ink) 35%, transparent),
+              0 0 0 2px color-mix(in srgb, var(--ice-deep) 55%, transparent),
+              0 0 .5em color-mix(in srgb, var(--snow) 80%, transparent);
 }
 .loader__fill {
   position: absolute; inset: 0; border-radius: inherit;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, var(--gold) 0%, var(--snow) 100%);
+  background: linear-gradient(90deg, var(--gold-deep) 0%, var(--gold) 60%, #FFE98C 100%);
   transition: transform .3s cubic-bezier(.2, .8, .3, 1);
 }
 @keyframes loader-in {
@@ -919,49 +918,88 @@ body {
   to   { opacity: 1; transform: none; }
 }
 
+/* ---- Play ----------------------------------------------------------------
+   The gold button alone (welcome-play.webp, with its own orange lip), no
+   ring, halo or rays round it, and a warm pool of light on the snow beneath.
+   The box is centred on (834.75, 731) of the picture, 260 px across.
+     It pops in (.in, a transition) and then breathes -- the button and the
+   pool together -- until it is pressed. Pressed (Motion.button3d: --sink,
+   --edge), it sinks and its face settles. */
 .start-btn {
-  grid-row: 2;
   --edge: 5px;
+  --edge-rest: 5px;
   --sink: 0px;
-  /* the 3D wall and the glow, gold for this button (start-pulse reads them) */
-  --horizon: var(--start-wall);
-  --glow-board-soft: color-mix(in srgb, var(--gold) 55%, transparent);
-  --glow-board-dim: color-mix(in srgb, var(--gold) 28%, transparent);
-  --button-text: var(--start-text);
-  translate: 0 var(--sink);
-  align-self: center;
-  justify-self: center;
-  /* The button keeps the size --start-fs gives it; only the word is bigger
-     (x --start-grow): the line box stays at the old height and the side
-     padding gives back what the wider word takes ("Start" is ~2.4em wide). */
-  --start-fs: clamp(30px, 5vh, 40px);
-  --start-grow: 1.3;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: calc(var(--start-fs) * var(--start-grow));
-  line-height: calc(var(--start-fs) * 1.14);
-  letter-spacing: 1.5px;
-  color: var(--button-text);
-  padding: clamp(8px, 1.8vh, 18px)
-           calc(clamp(28px, 5vw, 55px) - var(--start-fs) * (var(--start-grow) - 1) * 1.2);
-  border: 4px solid var(--start-rim);
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--start-face-1) 0%, var(--start-face-2) 50%, var(--start-face-3) 100%);
-  box-shadow:
-    0 var(--edge) 0 var(--horizon),
-    0 0 14px 2px var(--glow-board-soft),
-    0 0 36px 12px var(--glow-board-dim),
-    0 calc(var(--edge) + 1px) 2px var(--shadow-soft),
-    0 calc(var(--edge) + 5px) calc(var(--edge) * 2 + 16px) var(--shadow-deep);
+  position: absolute;
+  left: 42.18%;
+  top: 63.87%;
+  width: 15.56%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  translate: 0 var(--sink);
   opacity: 0;
-  transform: translateY(16px) scale(.9);
-  transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1.4), box-shadow .18s ease, filter .18s ease;
+  transform: scale(.55);
+  transition: opacity .3s ease-out, transform .6s cubic-bezier(.34, 1.56, .64, 1);
 }
 .start-btn[hidden] { display: none; }
-.start-btn.in { opacity: 1; transform: none; animation: start-pulse 2.1s ease-in-out .5s infinite; }
-.start-btn.in:hover, .start-btn.in:focus-visible { animation-play-state: paused; filter: brightness(1.04); outline: none; }
-.start-btn.is-3d { transition: opacity .42s ease, transform .42s cubic-bezier(.2, .9, .3, 1.4), filter .18s ease; }
+.start-btn.in { opacity: 1; transform: none; }
+.start-btn:focus-visible { outline: none; }
+
+.start-btn__body,
+.start-btn__pool {
+  position: absolute;
+  pointer-events: none;
+}
+.start-btn__body { inset: 0; }
+
+
+/* welcome-play.webp is 449 x 467 with its face's circle centred at (224,
+   225), 211 px in radius: shown at 0.5592 of its size, its lip and all. */
+.start-btn__face {
+  position: absolute;
+  left: 2.02%;
+  top: -.12%;
+  width: 96.6%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  translate: 0 calc((var(--edge-rest) - var(--edge)) * .8);
+}
+.start-btn.in:hover .start-btn__face { filter: brightness(1.05) saturate(1.05); }
+/* keyboard focus: a white glow hugging the button, as it has no ring now */
+.start-btn:focus-visible .start-btn__face { filter: drop-shadow(0 0 .25cqw var(--snow)) drop-shadow(0 0 .9cqw var(--ice-deep)); }
+
+
+/* the warm light the button throws on the snow */
+.start-btn__pool {
+  left: -36%;
+  right: -36%;
+  top: 78%;
+  height: 42%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #FFF6D6 0%, color-mix(in srgb, #FFE08A 75%, transparent) 38%, transparent 100%);
+  opacity: .95;
+}
+
+/* breathing, once it is in: the button swells a little and the pool
+   glows -- one beat for both */
+.start-btn.in .start-btn__body  { animation: start-breathe 1.7s ease-in-out .6s infinite alternate; }
+.start-btn.in .start-btn__pool  { animation: pool-glow 1.7s ease-in-out .6s infinite alternate; }
+.start-btn.in:hover .start-btn__body,
+.start-btn.in:hover .start-btn__pool,
+.start-btn.in:focus-visible .start-btn__body { animation-play-state: paused; }
+@keyframes start-breathe {
+  from { transform: scale(1); }
+  to   { transform: scale(1.045); }
+}
+@keyframes pool-glow {
+  from { opacity: .8; transform: scale(.95); }
+  to   { opacity: 1; transform: scale(1.04); }
+}
 
 /* ==========================================================================
    Turn it sideways -- a phone held upright
@@ -983,16 +1021,16 @@ body {
     padding: 24px 16px;
     text-align: center;
     background:
-      linear-gradient(180deg, color-mix(in srgb, var(--snow) 30%, transparent), color-mix(in srgb, var(--ice-deep) 35%, transparent)),
+      linear-gradient(180deg, color-mix(in srgb, var(--page-bg-deep) 35%, transparent), color-mix(in srgb, var(--snow) 20%, transparent)),
       var(--art-page) center / cover no-repeat,
       var(--page-bg);
   }
 }
-/* Swiftee, standing still: the first frame of its idle sheet (7 x 6). */
+/* Swiftee, standing still: the first frame of its idle sheet (4 x 4). */
 .rotate__bird {
   width: min(46vw, 220px);
   aspect-ratio: 1;
-  background: url("../assets/swiftee-assets/spritesheets/2x/swiftee_blinking@2x.webp") 0 0 / 700% 600% no-repeat;
+  background: url("../assets/swiftee-assets/spritesheets/winter/swiftee_blinking.webp") 0 0 / 400% 400% no-repeat;
 }
 .rotate__phone {
   width: min(24vw, 110px);

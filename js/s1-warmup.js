@@ -46,7 +46,7 @@
      panels (no slab under them) close to the figure's edges */
   var ZONES = [{ name: 'lblPerimeter', side: 'left' }, { name: 'lblArea', side: 'right' }].map(function (z) {
     z.cap = ITEMS.filter(function (it) { return it.answer === z.name; }).length;
-    z.w = 290; z.h = 356; z.y = 32; z.m = 12; z.depth = false;
+    z.w = 276; z.h = 342; z.y = 42; z.m = 30; z.depth = false;
     return z;
   });
 

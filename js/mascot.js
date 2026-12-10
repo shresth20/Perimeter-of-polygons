@@ -24,37 +24,45 @@
  * stretching the animation, so the bird never falls behind the line it is
  * speaking.
  *
- * The grid table below is transcribed from
- * the rig's atlas manifest (swiftee.manifest.json) rather than fetched from
- * it: the game has to run from file://, where fetch() of a sibling file is
- * blocked. Regenerate it from the manifest if the sheets are ever rebuilt.
+ * The winter Swiftee (beanie, scarf) is drawn as a handful of frames per
+ * move, so a clip can HOLD a cell for several ticks: its sequence (the 4th
+ * entry below, one cell per tick at FPS) is what is stepped through. A clip
+ * with no sequence plays its cells once each, in order.
+ *
+ * The grid table below is printed by tools/build_mascot.py, which builds the
+ * sheets from the art in assets/swiftee-assets/new spritesheets/. It is
+ * transcribed rather than fetched: the game has to run from file://, where
+ * fetch() of a sibling file is blocked. Rebuild the sheets and paste the
+ * table again if the art changes.
  * ========================================================================== */
 (function (global) {
   'use strict';
 
-  var BASE = 'assets/swiftee-assets/spritesheets/2x/swiftee_';
-  var SUFFIX = '@2x.webp';
-  var FPS = 20;                     /* the rate the sheets were rendered at */
+  var BASE = 'assets/swiftee-assets/spritesheets/winter/swiftee_';
+  var SUFFIX = '.webp';
+  var FPS = 20;                     /* ticks a second: every clip's clock */
 
-  /* clip: [frames, cols, rows] */
+  /* clip: [ticks, cols, rows, sequence?] -- 512px cells, the bird's feet on
+     the same spot in every cell of every clip (tools/build_mascot.py) */
   var SHEETS = {
-    blinking:    [40, 7, 6],        /* the idle -- what the bird does between lines */
-    wave_start:  [ 7, 3, 3],
-    waving:      [30, 6, 5],
-    wave_stop:   [ 8, 3, 3],
-    talk_start:  [ 3, 2, 2],
-    talking:     [ 8, 3, 3],
-    talk_stop:   [ 5, 3, 2],
-    happy_start: [ 7, 3, 3],
-    happy:       [40, 7, 6],
-    happy_stop:  [ 7, 3, 3],
+    /* the idle -- what the bird does between lines: two slow breaths and a blink */
+    blinking:        [96, 4, 4, [0,0,0,0,1,1,2,2,3,3,4,5,5,6,7,8,8,9,9,10,10,11,11,11,11,11,11,11,10,10,9,9,8,8,7,6,6,5,4,3,3,2,2,1,1,0,12,13,13,12,0,0,1,1,2,2,3,3,4,5,5,6,7,8,8,9,9,10,10,11,11,11,11,11,11,11,10,10,9,9,8,8,7,6,6,5,4,3,3,2,2,1,1,0,0,0]],
+    talk_start:      [ 1, 1, 1],
+    talking:         [20, 2, 2, [2,2,2,1,0,0,1,2,2,1,1,0,1,2,2,2,1,0,0,0]],
+    talk_stop:       [ 1, 1, 1],
+    wave_start:      [ 9, 3, 3],
+    waving:          [ 9, 2, 2, [0,0,0,1,1,2,2,1,1]],
+    wave_stop:       [10, 4, 3],
+    happy_start:     [ 7, 3, 3],
+    happy:           [ 9, 2, 2, [0,0,0,1,1,2,2,1,1]],
+    happy_stop:      [ 7, 3, 3],
     /* the activity's three moods: a right answer, a wrong one, and the end */
-    celebrate_start: [ 8, 3, 3],
-    celebrating:     [50, 8, 7],
-    celebrate_stop:  [10, 4, 3],
-    confused_start:  [ 7, 3, 3],
+    celebrate_start: [ 7, 3, 3],
+    celebrating:     [ 8, 2, 2, [0,0,1,1,2,2,1,1]],
+    celebrate_stop:  [ 9, 3, 3],
+    confused_start:  [11, 4, 3],
     confused:        [40, 7, 6],
-    confused_stop:   [ 7, 3, 3]
+    confused_stop:   [11, 4, 3]
   };
 
   /* The rig ships transitions, not just loops: play the start once, hold the
@@ -69,20 +77,17 @@
     idle:    { start: null,          loop: 'blinking', stop: null        }
   };
 
-  /* The frame the idle is ENTERED on. The idle sheet opens on its blink --
-     frames 1-4 are the eyes closing and opening again -- so a bird dropped
-     into it at frame 0 blinks the instant it settles, and the instant it is
-     first revealed. Frame 10 is the same open-eyed pose as frame 0 (and as
-     the last frame of every *_stop clip), so entering there is seamless and
-     the first blink falls a natural second and a half later. */
-  var IDLE_ENTRY = 10;
+  /* The tick the idle is ENTERED on. Tick 0 is the resting pose, eyes open --
+     the same cell every *_stop clip ends on -- so entering there is seamless,
+     and the first blink falls a natural two seconds later. */
+  var IDLE_ENTRY = 0;
   /* clip -> the frame a loop of it is entered on, when not frame 0 */
   var ENTRY = { blinking: IDLE_ENTRY };
 
   function url(clip) { return BASE + clip + SUFFIX; }
 
   /* ---- preloading -------------------------------------------------------
-     These sheets are big -- the idle alone is 3584x3072, ~44MB decoded --
+     These sheets are big -- the confused loop alone is 3584x3072, ~44MB decoded --
      and a background-image switched to a sheet that is still downloading,
      or not yet decoded, paints NOTHING until it is: the bird blinks out for
      a frame or more. So every sheet is fetched AND decoded up front, the
@@ -123,8 +128,8 @@
                                               /* line it says is the content */
 
     var raf = 0;
-    var cur = null;        /* { clip, cols, rows, frames, loop, from, live, blind, t0, onEnd } */
-    var shown = -1;        /* the frame index currently painted             */
+    var cur = null;        /* { clip, cols, rows, frames, seq, loop, from, live, blind, t0, onEnd } */
+    var shown = -1;        /* the cell currently painted                     */
     var state = null;      /* the STATES key we are holding, if any         */
     var entering = null;   /* enter()'s promise for `state`, while it holds */
     var mirrors = [];      /* elements painted with the same frame (below)  */
@@ -155,13 +160,15 @@
       if (i >= 0) mirrors.splice(i, 1);
     }
 
-    /* Paint one cell. Guarded on `shown` so a 60fps rAF only touches the DOM
-       on the 20 frames a second that actually change. */
+    /* Paint one tick: the cell its sequence names. Guarded on `shown` so a
+       60fps rAF only touches the DOM when the cell actually changes. */
     function paint(index) {
-      if (index === shown || !cur || !cur.live || cur.blind) return;
-      shown = index;
-      var col = index % cur.cols;
-      var row = (index / cur.cols) | 0;
+      if (!cur || !cur.live || cur.blind) return;
+      var cell = cur.seq ? cur.seq[index] : index;
+      if (cell === shown) return;
+      shown = cell;
+      var col = cell % cur.cols;
+      var row = (cell / cur.cols) | 0;
       var pos =
         (cur.cols > 1 ? (col * 100) / (cur.cols - 1) : 0) + '% ' +
         (cur.rows > 1 ? (row * 100) / (cur.rows - 1) : 0) + '%';
@@ -229,7 +236,7 @@
 
       var c = cur = {
         clip: clip,
-        frames: sheet[0], cols: sheet[1], rows: sheet[2],
+        frames: sheet[0], cols: sheet[1], rows: sheet[2], seq: sheet[3] || null,
         loop: !!v.loop,
         from: v.loop ? ((v.from != null ? v.from : ENTRY[clip]) | 0) % sheet[0] : 0,
         live: false,

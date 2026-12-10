@@ -1,0 +1,22 @@
+[      44ms] [LOG] Live reload enabled. @ http://127.0.0.1:5501/index.html:221
+[     495ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:5501/favicon.ico:1
+[   19181ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:5501/favicon.ico:1
+[   94293ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   94684ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   95092ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   95578ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   95988ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   96467ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   96843ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   97218ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   97600ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   97986ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   98378ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   98755ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   99151ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-title.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   99490ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[   99896ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[  100417ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[  100920ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[  101351ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115
+[  101899ms] [WARNING] [loader] could not load 1 file(s); the lesson runs without them: [assets/images/welcome-play.webp] @ http://127.0.0.1:5501/js/loader.js:115

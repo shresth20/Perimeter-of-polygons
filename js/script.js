@@ -34,7 +34,8 @@
 
     var tasks = [];
     function add(name, weight, run, queued) { tasks.push({ name: name, weight: weight, run: run, queued: !!queued }); }
-    ['assets/images/welcome-bg.jpg', 'assets/images/bg.png'].forEach(function (src) {
+    ['assets/images/bg.webp', 'assets/images/board.webp', 'assets/images/welcome-title.webp',
+     'assets/images/welcome-play.webp', 'assets/images/stars.webp'].forEach(function (src) {
       add(src, 3, function () { return imageReady(src); });
     });
     Object.keys(global.Mascot.SHEETS).forEach(function (clip) {

@@ -634,7 +634,7 @@
    * one spent and answered before any is live again, the answer lit for the
    * learner once it is the only one left, and the rest stepping back from
    * the right one. Only the mechanics are the circle's; the colours are the
-   * ice theme's (style.css).
+   * winter theme's (style.css).
    * ====================================================================== */
   var perch = null;
   var SENTENCE_HOLD = 560;   /* ms a sentence is held before the next replaces it */

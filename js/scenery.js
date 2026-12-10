@@ -1,195 +1,301 @@
 /* ==========================================================================
- * scenery.js -- the snow
+ * scenery.js -- the sky: twinkling stars and falling snow
  * --------------------------------------------------------------------------
- * A few dozen flakes drifting down behind the whole lesson, and snowflakes
- * falling slowly from the sky of the welcome painting. Plain GSAP, not
- * Motion: these loops belong to the page, not to a scene, so a Replay must
- * not kill them. Nothing under reduced motion.
+ * Two canvases, one behind the lesson and one on the welcome. Every star is
+ * a sprite lifted out of the art as it was designed (js/sky-data.js and
+ * assets/images/stars.webp, written by tools/build_art.py), drawn back at
+ * its own place over the background picture, and left to fade and swell on
+ * its own slow beat.
+ *
+ *   Scenery.snowfall(host)            the lesson's sky, behind the board:
+ *                                     the night sky's white stars where the
+ *                                     page background (bg.webp, cover) shows
+ *                                     them, and a light snowfall
+ *   Scenery.welcomeSnow(host, welcome) the welcome: the golden sparkles round
+ *                                     the title (placed in #welcomeStage,
+ *                                     where the title is) and a little snow
+ *
+ * One gsap.ticker callback each, time-based (delta time), drawing only while
+ * its picture is on show: the lesson's sky rests while the welcome covers
+ * it, the welcome's once it has gone. These loops belong to the page, not to
+ * a scene, so a Replay does not stop them. Canvas only, so nothing here
+ * costs layout. prefers-reduced-motion: one still frame, stars at their
+ * brightest, no loop.
+ *
+ * Load order: after js/libs/gsap.min.js and js/sky-data.js.
  * ========================================================================== */
 (function (global) {
   'use strict';
 
   var gsap = global.gsap;
-  var FLAKES = 26;
-  var FLAKE_D = 'M12 1 V23 M1 12 H23 M4.2 4.2 L19.8 19.8 M19.8 4.2 L4.2 19.8 ' +
-    'M12 4 L9.5 6.5 M12 4 L14.5 6.5 M12 20 L9.5 17.5 M12 20 L14.5 17.5 ' +
-    'M4 12 L6.5 9.5 M4 12 L6.5 14.5 M20 12 L17.5 9.5 M20 12 L17.5 14.5';
+  var TAU = Math.PI * 2;
+
+  var LESSON_FPS = 30;          /* a slow twinkle needs no more, and the lesson has its own motion */
+  var LESSON_DPR = 1.5;
+  var WELCOME_DPR = 2;
+  var LESSON_SNOW = 46;
+  var WELCOME_SNOW = 84;
 
   function reduced() {
     try { return global.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
 
-  function snowfall(host) {
-    if (!host || !gsap || reduced()) return;
-    for (var i = 0; i < FLAKES; i++) {
-      var f = document.createElement('i');
-      f.className = 'snow__flake';
-      host.appendChild(f);
-      drift(f, true);
-    }
-  }
-  /* One flake, falling: a slow drop with a sway, then again from the top. */
-  function drift(f, first) {
-    var vw = global.innerWidth || 1000, vh = global.innerHeight || 600;
-    var size = 5 + Math.random() * 9;
-    var x = Math.random() * vw;
-    var fall = 9 + Math.random() * 9;
-    gsap.set(f, { x: x, y: first ? Math.random() * vh : -20, width: size, height: size,
-                  opacity: 0.35 + Math.random() * 0.5 });
-    gsap.to(f, { y: vh + 30, duration: first ? fall * (1 - Math.random() * 0.6) : fall,
-                 ease: 'none', onComplete: function () { drift(f, false); } });
-    gsap.to(f, { x: x + (Math.random() - 0.5) * 120, duration: 2.5 + Math.random() * 2,
-                 ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  /* a small seeded generator: the same twinkle on every visit */
+  function seeded(seed) {
+    var s = seed >>> 0;
+    return function () {
+      s = (s + 0x6D2B79F5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
-  function flakeSvg() {
-    var NS = 'http://www.w3.org/2000/svg';
-    var s = document.createElementNS(NS, 'svg');
-    s.setAttribute('viewBox', '0 0 24 24');
-    var p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', FLAKE_D);
-    p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', 'currentColor');
-    p.setAttribute('stroke-width', '2');
-    p.setAttribute('stroke-linecap', 'round');
-    s.appendChild(p);
-    return s;
+  /* a breath that lingers bright and dips: 0 .. 1 */
+  function breath(clock, s) {
+    var b = 0.5 + 0.5 * Math.sin((clock / s.period) * TAU + s.ph);
+    return b * b * (3 - 2 * b);
   }
 
-  /* ---- the welcome's snowflakes, falling --------------------------------
-     Snowflakes fall slowly over the welcome painting
-     (assets/images/welcome-bg.jpg, 1672 x 941), turning and swaying, and
-     come back in from the top; a dusting of small specks falls further
-     away. The flakes' box sits exactly over the art, so they are sized and
-     placed in art pixels at any window size.
-     One gsap.ticker loop, time-based, transform and opacity only. It does no
-     work while the welcome is hidden. Reduced motion: a few flakes stand
-     still in the sky. */
-  var ART_W = 1672, ART_H = 941;
-  var STILL = [                 /* where flakes stand under reduced motion,
-                                   and where five of them start (art px)      */
-    { x: 250, y: 120, d: 52 }, { x: 1400, y: 150, d: 50 }, { x: 640, y: 70, d: 44 },
-    { x: 1500, y: 470, d: 62 }, { x: 120, y: 520, d: 46 }
-  ];
-  var EXTRA_FLAKES = 6;         /* more flakes, spread about the sky         */
-  var SPECKS = 18;              /* small soft dots, further away             */
+  /* ---- the sprites ----------------------------------------------------------- */
 
-  /* The flake: six thick arms, each with one V of branches. */
-  var FLAKE6_D = (function () {
-    var d = '';
-    for (var k = 0; k < 6; k++) {
-      var a = k * Math.PI / 3;
-      var ax = Math.cos(a), ay = Math.sin(a);
-      d += 'M0 0 L' + (ax * 42).toFixed(1) + ' ' + (ay * 42).toFixed(1) + ' ';
-      var bx = ax * 22, by = ay * 22;
-      [-1, 1].forEach(function (side) {
-        var b = a + side * 0.9;
-        d += 'M' + bx.toFixed(1) + ' ' + by.toFixed(1) + ' L' +
-             (bx + Math.cos(b) * 15).toFixed(1) + ' ' + (by + Math.sin(b) * 15).toFixed(1) + ' ';
-      });
-    }
-    return d.trim();
-  })();
-
-  function flake6Svg() {
-    var NS = 'http://www.w3.org/2000/svg';
-    var s = document.createElementNS(NS, 'svg');
-    s.setAttribute('viewBox', '-50 -50 100 100');
-    s.setAttribute('class', 'wflake');
-    var p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', FLAKE6_D);
-    p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', 'currentColor');
-    p.setAttribute('stroke-width', '10');
-    p.setAttribute('stroke-linecap', 'round');
-    p.setAttribute('stroke-linejoin', 'round');
-    s.appendChild(p);
-    return s;
+  var atlas = null, atlasReady = false, atlasWaiting = [];
+  function loadAtlas(then) {
+    if (atlasReady) { then(); return; }
+    atlasWaiting.push(then);
+    if (atlas) return;
+    atlas = new Image();
+    atlas.onload = function () {
+      atlasReady = true;
+      atlasWaiting.splice(0).forEach(function (f) { f(); });
+    };
+    atlas.src = global.SkyData ? global.SkyData.atlas : '';
   }
 
-  function welcomeSnow(host, welcome) {
-    if (!host) return;
-    welcome = welcome || host.parentNode;
-    var calm = !gsap || reduced();
+  var dot = null;
+  /* the soft white dot every flake is stamped from */
+  function softDot() {
+    if (dot) return dot;
+    dot = document.createElement('canvas');
+    dot.width = dot.height = 64;
+    var g = dot.getContext('2d');
+    var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.38, 'rgba(255,255,255,.82)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return dot;
+  }
+
+  var glintDot = null;
+  /* a warm gold dot, for the glints by the holly */
+  function goldDot() {
+    if (glintDot) return glintDot;
+    glintDot = document.createElement('canvas');
+    glintDot.width = glintDot.height = 32;
+    var g = glintDot.getContext('2d');
+    var grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(255,250,225,1)');
+    grad.addColorStop(0.3, 'rgba(255,214,110,.9)');
+    grad.addColorStop(1, 'rgba(255,190,60,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    return glintDot;
+  }
+
+  /* ---- a canvas of its own ------------------------------------------------------
+     Sized to its host in CSS pixels, drawn at the device's pixel ratio (up to
+     a cap). Returns the context and the current size. */
+  function surface(host, cap) {
+    var canvas = document.createElement('canvas');
+    canvas.className = 'sky__canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    host.appendChild(canvas);
+    var view = { canvas: canvas, ctx: canvas.getContext('2d'), w: 1, h: 1, dpr: 1 };
+    view.size = function () {
+      view.w = Math.max(1, Math.round(host.clientWidth || global.innerWidth));
+      view.h = Math.max(1, Math.round(host.clientHeight || global.innerHeight));
+      view.dpr = Math.min(global.devicePixelRatio || 1, cap);
+      canvas.width = Math.round(view.w * view.dpr);
+      canvas.height = Math.round(view.h * view.dpr);
+    };
+    view.clear = function () {
+      view.ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+      view.ctx.clearRect(0, 0, view.w, view.h);
+    };
+    return view;
+  }
+
+  /* ---- snow ------------------------------------------------------------------------
+     Flakes of many depths: near ones big, quick and bright, far ones small,
+     slow and faint; each sways as it falls. Kept as fractions of the canvas,
+     so a resize needs no re-seeding. Sizes and speeds are in the picture's
+     own pixels, times k (the picture's scale on screen). */
+  function makeSnow(count, rnd) {
     var flakes = [];
-    var box = { w: ART_W, h: ART_H, k: 1 };   /* the art's on-screen size    */
-
-    /* The flakes' box sits exactly over the art as `cover` fits it. */
-    function fit() {
-      var vw = welcome.clientWidth || global.innerWidth;
-      var vh = welcome.clientHeight || global.innerHeight;
-      var k = Math.max(vw / ART_W, vh / ART_H);
-      box.w = ART_W * k; box.h = ART_H * k; box.k = k;
-      host.style.width = box.w + 'px';
-      host.style.height = box.h + 'px';
-      host.style.left = (vw - box.w) / 2 + 'px';
-      host.style.top = (vh - box.h) / 2 + 'px';
-      flakes.forEach(function (f) {
-        var px = f.d * k;
-        f.el.style.width = px + 'px';
-        f.el.style.height = px + 'px';
-        place(f);
+    for (var i = 0; i < count; i++) {
+      var depth = Math.pow(rnd(), 1.7);                  /* most are far */
+      flakes.push({
+        x: rnd(), y: rnd(), d: depth,
+        r: 1.4 + 4.2 * depth,
+        v: 24 + 62 * depth,
+        a: 0.35 + 0.55 * depth,
+        sway: 6 + 20 * depth,
+        freq: 0.4 + rnd() * 0.7,
+        ph: rnd() * TAU
       });
     }
-    function place(f) {
-      var k = box.k, px = f.d * k;
-      var sway = f.amp * Math.sin(f.phase);
-      f.el.style.transform = 'translate(' + ((f.x + sway) * k - px / 2).toFixed(1) + 'px,' +
-        (f.y * k - px / 2).toFixed(1) + 'px) rotate(' + f.rot.toFixed(1) + 'deg)';
+    return flakes;
+  }
+  function drawSnow(view, flakes, k, clock, dt) {
+    var ctx = view.ctx, sprite = softDot();
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      if (dt) {
+        f.y += (f.v * k * dt) / view.h;
+        if (f.y > 1.03) { f.y = -0.03; f.x = Math.random(); }
+      }
+      var x = f.x * view.w + Math.sin(clock * f.freq + f.ph) * f.sway * k;
+      var y = f.y * view.h;
+      var s = f.r * k * 2;
+      ctx.globalAlpha = f.a;
+      ctx.drawImage(sprite, x - s, y - s, s * 2, s * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---- the lesson's sky ---------------------------------------------------------
+     The page background is bg.webp at `cover`; the stars are placed through
+     the same fit, so each sits on the very spot of the sky it was painted on. */
+  function snowfall(host) {
+    if (!host || !global.SkyData) return;
+    var data = global.SkyData;
+    var rnd = seeded(20261210);
+    var still = !gsap || reduced();
+    var view = surface(host, LESSON_DPR);
+    var welcome = document.getElementById('welcome');
+    var stars = data.sky.map(function (s) {
+      return { x: s[0], y: s[1], sx: s[2], sy: s[3], n: s[4],
+               big: s[4] >= 40, period: 2.2 + rnd() * 3.2, ph: rnd() * TAU };
+    });
+    var flakes = makeSnow(LESSON_SNOW, rnd);
+    var clock = 0, acc = 0;
+
+    function paint(dt) {
+      if (!atlasReady) return;
+      var k = Math.max(view.w / data.w, view.h / data.h);
+      var ox = (view.w - data.w * k) / 2, oy = (view.h - data.h * k) / 2;
+      var ctx = view.ctx;
+      view.clear();
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var b = still ? 1 : breath(clock, s);
+        var scale = s.big ? 0.8 + 0.2 * b : 0.88 + 0.12 * b;
+        var d = s.n * k * scale;
+        ctx.globalAlpha = 0.42 + 0.58 * b;
+        ctx.drawImage(atlas, s.sx, s.sy, s.n, s.n, ox + s.x * k - d / 2, oy + s.y * k - d / 2, d, d);
+      }
+      ctx.globalAlpha = 1;
+      drawSnow(view, flakes, k, clock, dt);
     }
 
-    function make(kind, x, y, d) {
-      var el;
-      if (kind === 'speck') { el = document.createElement('i'); el.className = 'wflake wflake--speck'; }
-      else el = flake6Svg();
-      host.appendChild(el);
-      var depth = kind === 'speck' ? 0.45 + Math.random() * 0.3 : Math.min(1, d / 66);
-      var f = {
-        el: el, kind: kind, x: x, y: y, d: d,
-        vy: (22 + Math.random() * 14) * depth,         /* art px per second   */
-        amp: 10 + Math.random() * 22,                  /* sway, art px        */
-        phase: Math.random() * Math.PI * 2,
-        vphase: 0.35 + Math.random() * 0.4,            /* sway, rad per second*/
-        rot: Math.random() * 60,
-        vr: (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 14)
-      };
-      el.style.opacity = kind === 'speck' ? (0.45 + Math.random() * 0.4).toFixed(2) : '0.96';
-      flakes.push(f);
-      return f;
-    }
-
-    STILL.forEach(function (p) { make('flake', p.x, p.y, p.d); });
-    if (!calm) {
-      for (var i = 0; i < EXTRA_FLAKES; i++) {
-        make('flake', Math.random() * ART_W, Math.random() * ART_H, 30 + Math.random() * 30);
-      }
-      for (var j = 0; j < SPECKS; j++) {
-        make('speck', Math.random() * ART_W, Math.random() * ART_H, 7 + Math.random() * 9);
-      }
-    }
+    function fit() { view.size(); paint(0); }
     fit();
     global.addEventListener('resize', fit);
-    if (calm) return;
+    loadAtlas(function () { paint(0); });
+    if (still) return;
 
-    /* Back in from the top, somewhere new, once a flake has left the bottom. */
-    function respawn(f) {
-      f.y = -f.d;
-      f.x = Math.random() * ART_W;
-      f.phase = Math.random() * Math.PI * 2;
-    }
     gsap.ticker.add(function (time, deltaMs) {
-      if (welcome.hidden) return;
+      if (welcome && !welcome.hidden) return;   /* covered: nothing to see */
       var dt = Math.min(deltaMs, 100) / 1000;    /* a hidden tab does not leap */
-      for (var n = 0; n < flakes.length; n++) {
-        var f = flakes[n];
-        f.y += f.vy * dt;
-        f.phase += f.vphase * dt;
-        f.rot += f.vr * dt;
-        if (f.y - f.d > ART_H) respawn(f);
-        place(f);
-      }
+      clock += dt;
+      acc += dt;
+      if (acc < 1 / LESSON_FPS) return;
+      paint(acc);
+      acc = 0;
     });
   }
 
-  global.Scenery = { snowfall: snowfall, welcomeSnow: welcomeSnow, flakeSvg: flakeSvg, FLAKE_D: FLAKE_D };
+  /* ---- the welcome ----------------------------------------------------------------
+     The golden sparkles stand round the title, so they are placed in the
+     title's box (#welcomeStage, the picture's shape, set by css/style.css);
+     the snow falls over the whole window. */
+  function welcomeSnow(host, welcome) {
+    if (!host || !global.SkyData) return;
+    welcome = welcome || host.parentNode;
+    var data = global.SkyData;
+    var stage = document.getElementById('welcomeStage');
+    var rnd = seeded(941);
+    var still = !gsap || reduced();
+    var view = surface(host, WELCOME_DPR);
+    var box = { x: 0, y: 0, k: 1 };          /* the stage, in the canvas */
+    var sparks = data.sparks.map(function (s) {
+      var big = s[2] >= 0.9;
+      return { x: s[0], y: s[1], scale: s[2], m: data.masters[s[3]], big: big,
+               period: (big ? 2.6 : 1.6) + rnd() * 1.6, ph: rnd() * TAU,
+               turn: (rnd() < 0.5 ? -1 : 1) * (big ? 0.07 : 0.12) };
+    });
+    var glints = data.glints.map(function (g) {
+      return { x: g[0], y: g[1], r: g[2], period: 1.3 + rnd(), ph: rnd() * TAU };
+    });
+    var flakes = makeSnow(WELCOME_SNOW, rnd);
+    var clock = 0;
+
+    function paint(dt) {
+      view.clear();
+      var ctx = view.ctx, k = box.k;
+      if (atlasReady) {
+        for (var i = 0; i < sparks.length; i++) {
+          var s = sparks[i];
+          var b = still ? 1 : breath(clock, s);
+          var size = s.m[2] * s.scale * k * (0.86 + 0.16 * b);
+          ctx.save();
+          ctx.translate(box.x + s.x * k, box.y + s.y * k);
+          if (!still) ctx.rotate(s.turn * (b - 0.5));
+          ctx.globalAlpha = 0.62 + 0.38 * b;
+          ctx.drawImage(atlas, s.m[0], s.m[1], s.m[2], s.m[2], -size / 2, -size / 2, size, size);
+          ctx.restore();
+        }
+        var gold = goldDot();
+        for (var j = 0; j < glints.length; j++) {
+          var g = glints[j];
+          var gb = still ? 1 : breath(clock, g);
+          var r = g.r * k * (1.6 + 1.2 * gb);
+          ctx.globalAlpha = 0.35 + 0.65 * gb;
+          ctx.drawImage(gold, box.x + g.x * k - r, box.y + g.y * k - r, r * 2, r * 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      var cover = Math.max(view.w / data.w, view.h / data.h);
+      drawSnow(view, flakes, cover, clock, dt);
+    }
+
+    function fit() {
+      view.size();
+      var host0 = host.getBoundingClientRect();
+      var r = stage ? stage.getBoundingClientRect() : host0;
+      box.k = r.width / data.w;
+      box.x = r.left - host0.left;
+      box.y = r.top - host0.top;
+      paint(0);
+    }
+    fit();
+    if (global.ResizeObserver) new ResizeObserver(fit).observe(welcome);
+    else global.addEventListener('resize', fit);
+    loadAtlas(function () { paint(0); });
+    if (still) return;
+
+    var wasHidden = welcome.hidden;
+    gsap.ticker.add(function (time, deltaMs) {
+      if (welcome.hidden) { wasHidden = true; return; }
+      if (wasHidden) { wasHidden = false; fit(); }   /* back for a Replay */
+      var dt = Math.min(deltaMs, 100) / 1000;
+      clock += dt;
+      paint(dt);
+    });
+  }
+
+  global.Scenery = { snowfall: snowfall, welcomeSnow: welcomeSnow, softDot: softDot };
 })(window);

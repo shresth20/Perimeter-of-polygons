@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="css/responsive.css" />
 </head>
 <body>
-  <!-- The night sky's stars and the snow, behind everything (js/scenery.js
-       draws them on a canvas). -->
+  <!-- The snow falling over the lesson's background, behind everything
+       (js/scenery.js draws it on a canvas). -->
   <div class="snow" id="snow" aria-hidden="true"></div>
 
   <main id="app">
@@ -113,14 +113,15 @@
     </div>
 
     <!-- Welcome, over everything until Start is pressed. The winter market
-         (bg.webp) covers the window; the stars and snow are one canvas
-         (js/scenery.js); the title and Play stand in #welcomeStage, a box of
-         the picture's own shape, where tools/build_art.py measured them. -->
+         (assets/images/welcome/welcome-bg.webp) covers the window; the snow
+         is one canvas (js/scenery.js); the title and Play stand in
+         #welcomeStage, a box of the picture's own shape, where
+         tools/build_welcome.py fitted them to the design. -->
     <section class="welcome" id="welcome">
       <div class="welcome__flakes" id="welcomeFlakes" aria-hidden="true"></div>
       <div class="welcome__stage" id="welcomeStage">
         <h1 class="welcome__title" id="welcomeTitle">
-          <img class="welcome__logo" src="assets/images/welcome-title.webp" alt="" draggable="false" />
+          <img class="welcome__logo" src="assets/images/welcome/title.webp" alt="" draggable="false" />
           <span class="welcome__name">
             <span class="t1" data-i18n="uiTitleTop">Perimeter of</span>
             <span class="t2" data-i18n="uiTitleBottom">Polygons</span>
@@ -133,12 +134,12 @@
             <span class="loader__line"><span class="loader__fill" id="loaderFill"></span></span>
           </span>
         </div>
-        <!-- Play: the gold button on its own, a warm light on the snow beneath. -->
+        <!-- Play: the orange button on its own, a warm light on the snow beneath. -->
         <button class="start-btn" id="startBtn" type="button" hidden
                 data-i18n-attr="aria-label:btnStart" aria-label="Start">
           <span class="start-btn__pool" aria-hidden="true"></span>
           <span class="start-btn__body" aria-hidden="true">
-            <img class="start-btn__face" src="assets/images/welcome-play.webp" alt="" draggable="false" />
+            <img class="start-btn__face" src="assets/images/welcome/play.webp" alt="" draggable="false" />
           </span>
         </button>
       </div>
@@ -173,7 +174,6 @@
   <script src="js/mathtext.js"></script>
   <script src="js/typer.js"></script>
   <script src="js/mascot.js"></script>
-  <script src="js/sky-data.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/shapes.js"></script>
   <script src="js/animations.js"></script>

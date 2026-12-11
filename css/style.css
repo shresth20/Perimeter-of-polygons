@@ -1,9 +1,11 @@
 /* ==========================================================================
    Perimeter of Polygons -- base layer: a winter night market
-   The market at night (assets/images/bg.png, as bg.webp) with its stars
-   twinkling and snow falling (js/scenery.js), a cream board in an orange
-   frame standing in front of it (board.webp), Swiftee on the header. Every
-   colour below is a token; no scene writes a raw hex value.
+   The welcome is the market at night (assets/images/welcome/welcome-bg.webp);
+   the lesson stands in front of the same valley without the near stalls
+   (board-bg.webp). Snow falls over both (js/scenery.js). The board is a
+   cream face (board-face.webp) in an orange frame drawn in CSS; Swiftee on
+   the header. The art is built by tools/build_welcome.py. Every colour
+   below is a token; no scene writes a raw hex value.
    ========================================================================== */
 
 /* ---- Fonts (bundled, offline only) ----------------------------------------
@@ -132,7 +134,34 @@
   --font-display: "Lilita One", "Baloo 2", system-ui, sans-serif;
   --font-body: "Baloo 2", system-ui, sans-serif;
 
-  --art-page: url("../assets/images/bg.webp");
+  /* ---- the board's frame -------------------------------------------------
+     Taken from the frame as it was painted (the old assets/images/board.png,
+     a 1568 px wide frame), one band at a time: a dark outline, a glossy
+     bevel lit from the top left, the orange tube, a deeper orange where it
+     turns in, and a dark outline round the face. The bands are sized in that
+     picture's pixels (--fu, set on .board), so the frame keeps its exact
+     proportions at every board size. */
+  --frame-line:      #4A0E03;    /* the outlines, outside and in           */
+  --frame-line-in:   #3A0802;
+  --frame-orange-1:  #FD8B05;    /* the tube, top to bottom                */
+  --frame-orange-2:  #FC8302;
+  --frame-orange-3:  #FC7A00;
+  --frame-gloss:     #FAE4BC;    /* the lit top edge                       */
+  --frame-gloss-low: #FDD58C;
+  --frame-lit-side:  #FFAA1C;    /* the lit left edge                      */
+  --frame-dark:      #B93000;    /* the shaded bottom edge                 */
+  --frame-dark-side: #E05000;    /* the shaded right edge                  */
+  --frame-turn:      #D24200;    /* where the tube turns in, round the face */
+  --frame-turn-side: #DF4804;
+  --frame-lip:       #FDD27A;    /* the inner lip catching the light, below */
+  --frame-lip-low:   #FBA530;
+  --face-shade:      color-mix(in srgb, #DE8C62 24%, transparent);  /* the face, in the frame's shade */
+  --face-rim:        color-mix(in srgb, #FFE8D4 75%, transparent);
+  --board-drop:      color-mix(in srgb, #10164A 42%, transparent);
+
+  --art-page: url("../assets/images/welcome/board-bg.webp");
+  --art-welcome: url("../assets/images/welcome/welcome-bg.webp");
+  --art-board: url("../assets/images/welcome/board-face.webp");
 
   /* ---- stacking ---------------------------------------------------------- */
   --z-snow: 0;
@@ -217,13 +246,19 @@ body {
 
 /* ==========================================================================
    The board -- cream, in an orange frame
-   assets/images/board.webp is the frame stretched to 16:9 with a soft
-   shadow baked in round it (tools/build_art.py): 36 px of it either side,
-   30 above and 64 below a 1568 x 882 frame. It is laid under the board as
-   one picture, so nothing here blurs or filters what is behind it.
+   The frame's outer edge is the board's own box (the 16:9 .frame). Two
+   layers under everything on the board, neither of them a filter, so
+   nothing here blurs what is behind it:
+     ::before  the frame: the orange tube, its bevels and outer outline as
+               inset shadows, and a soft shadow on the market below it
+     ::after   the face (board-face.webp), set into the frame; its outline,
+               and the frame's inner bands round it, are its outer shadows,
+               which fall on the tube; the frame's shade on it, inset
+   Every size is in --fu, one pixel of the frame as painted (1568 px wide).
    ========================================================================== */
 .board {
   --board-edge: 3px;            /* the transparent border the stage's sizes count */
+  --fu: calc(var(--board-w) / 1568);
   position: absolute;
   inset: 0;
   z-index: var(--z-board);
@@ -235,15 +270,44 @@ body {
   opacity: 0;
   visibility: hidden;
 }
-.board::before {
+.board::before,
+.board::after {
   content: "";
   position: absolute;
-  left:   calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .02296);
-  right:  calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .02296);
-  top:    calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .03401);
-  bottom: calc(-1 * var(--board-edge) - (100% + 2 * var(--board-edge)) * .07256);
-  background: url("../assets/images/board.webp") 0 0 / 100% 100% no-repeat;
+  z-index: 0;
   pointer-events: none;
+}
+/* the frame: the board's whole box */
+.board::before {
+  inset: calc(-1 * var(--board-edge));
+  border-radius: calc(var(--fu) * 96);
+  background: linear-gradient(180deg, var(--frame-orange-1) 0%, var(--frame-orange-2) 50%, var(--frame-orange-3) 100%);
+  box-shadow:
+    inset 0 0 0 calc(var(--fu) * 2.6) var(--frame-line),           /* outer outline       */
+    inset 0 calc(var(--fu) * 8.3) 0 0 var(--frame-gloss),          /* lit top             */
+    inset 0 calc(var(--fu) * 9.3) 0 0 var(--frame-gloss-low),
+    inset calc(var(--fu) * 5) 0 0 0 var(--frame-lit-side),         /* lit left            */
+    inset 0 calc(var(--fu) * -8.5) 0 0 var(--frame-dark),          /* shaded bottom       */
+    inset calc(var(--fu) * -5.2) 0 0 0 var(--frame-dark-side),     /* shaded right        */
+    0 calc(var(--fu) * 14) calc(var(--fu) * 44) var(--board-drop); /* on the market below */
+}
+/* the face: inside the frame's bands (left, top, right, bottom as painted) */
+.board::after {
+  left:   calc(var(--fu) * 20.5 - var(--board-edge));
+  right:  calc(var(--fu) * 21.5 - var(--board-edge));
+  top:    calc(var(--fu) * 24.5 - var(--board-edge));
+  bottom: calc(var(--fu) * 24.5 - var(--board-edge));
+  border-radius: calc(var(--fu) * 76);
+  background: var(--art-board) center / 100% 100% no-repeat, var(--bubble-bg);
+  box-shadow:
+    inset 0 0 0 calc(var(--fu) * 1) var(--face-rim),                                   /* a lit rim on the face     */
+    inset 0 calc(var(--fu) * 2.5) 0 calc(var(--fu) * 5.5) var(--face-shade),           /* the frame's shade on it   */
+    0 0 0 calc(var(--fu) * 2.4) var(--frame-line-in),                                  /* inner outline             */
+    0 calc(var(--fu) * 4.6) 0 calc(var(--fu) * 2.4) var(--frame-lip),                  /* the lit lip below         */
+    0 calc(var(--fu) * 5.6) 0 calc(var(--fu) * 2.4) var(--frame-lip-low),
+    0 calc(var(--fu) * -3.2) 0 calc(var(--fu) * 2.4) var(--frame-turn),                /* turning in: top           */
+    calc(var(--fu) * -3.2) 0 0 calc(var(--fu) * 2.4) var(--frame-turn-side),           /*             left          */
+    calc(var(--fu) * 3) 0 0 calc(var(--fu) * 2.4) var(--frame-turn-side);              /*             right         */
 }
 .board.show { opacity: 1; visibility: visible; }
 .board.is-headless { --row-top: 0%; }
@@ -783,12 +847,11 @@ body {
 
 /* ==========================================================================
    Welcome
-   The winter market covers the window; one canvas over it carries the snow
-   and the golden sparkles round the title (js/scenery.js). The title, the
-   loading line and Play stand in .welcome__stage, a box of the picture's
-   own shape (1671 x 941): every place below is a share of that box, taken
-   from the design (tools/ref/welcome-ref.png, measured by
-   tools/build_art.py), and 1cqw is 1% of its width.
+   The winter market (welcome-bg.webp) covers the window; one canvas over it
+   carries the falling snow (js/scenery.js). The title, the loading line and
+   Play stand in .welcome__stage, a box of the picture's own shape
+   (1671 x 941): every place below is a share of that box, fitted to the
+   design by tools/build_welcome.py, and 1cqw is 1% of its width.
    ========================================================================== */
 .welcome {
   position: absolute;
@@ -797,12 +860,12 @@ body {
   overflow: hidden;
   container-type: size;
   background:
-    var(--art-page) center / cover no-repeat,
+    var(--art-welcome) center / cover no-repeat,
     linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-deep) 100%);
 }
 .welcome[hidden] { display: none; }
 
-/* The snow and the sparkles: a canvas the size of the window. */
+/* The snow: a canvas the size of the window. */
 .welcome__flakes {
   position: absolute;
   inset: 0;
@@ -828,15 +891,16 @@ body {
 .welcome__stage > * { pointer-events: auto; }
 
 /* ---- the title ----------------------------------------------------------
-   welcome-title.webp (1307 x 511) at 0.848 of its size, centred on (839,
-   316) of the picture. It drops in when the page opens, then floats. The
-   words themselves are kept for screen readers (and the h1 is what
-   welcomeOut fades). */
+   title.webp (1441 x 643, its flourish and snowflake included) at 0.718 of
+   its size, centred across the picture, its top at 157 px, so the
+   snowflake ends 13 px above Play as in the design. It drops in when the
+   page opens, then floats (up only, away from Play). The words themselves
+   are kept for screen readers (and the h1 is what welcomeOut fades). */
 .welcome__title {
   position: absolute;
-  left: 17.04%;
-  top: 10.55%;
-  width: 66.33%;
+  left: 18.99%;
+  top: 16.71%;
+  width: 61.92%;
   margin: 0;
   pointer-events: none;
 }
@@ -872,8 +936,8 @@ body {
 /* ---- the loading line, where Play will stand ------------------------------ */
 .loader {
   position: absolute;
-  left: 49.88%;
-  top: 77.63%;
+  left: 49.7%;
+  top: 78.38%;
   translate: -50% -50%;
   width: 25cqw;
   font-family: var(--font-display);
@@ -919,9 +983,9 @@ body {
 }
 
 /* ---- Play ----------------------------------------------------------------
-   The gold button alone (welcome-play.webp, with its own orange lip), no
-   ring, halo or rays round it, and a warm pool of light on the snow beneath.
-   The box is centred on (834.75, 731) of the picture, 260 px across.
+   The orange disc in its gold ring (play.webp), no halo or rays round it,
+   and a warm pool of light on the snow beneath. The box is the disc itself,
+   centred on (830.6, 737.6) of the picture, 227 px across.
      It pops in (.in, a transition) and then breathes -- the button and the
    pool together -- until it is pressed. Pressed (Motion.button3d: --sink,
    --edge), it sinks and its face settles. */
@@ -930,9 +994,9 @@ body {
   --edge-rest: 5px;
   --sink: 0px;
   position: absolute;
-  left: 42.18%;
-  top: 63.87%;
-  width: 15.56%;
+  left: 42.91%;
+  top: 66.31%;
+  width: 13.59%;
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -957,13 +1021,13 @@ body {
 .start-btn__body { inset: 0; }
 
 
-/* welcome-play.webp is 449 x 467 with its face's circle centred at (224,
-   225), 211 px in radius: shown at 0.5592 of its size, its lip and all. */
+/* play.webp is the disc (672 px across) with 16 px round it for its lip and
+   soft edge: laid so the disc fills the box exactly. */
 .start-btn__face {
   position: absolute;
-  left: 2.02%;
-  top: -.12%;
-  width: 96.6%;
+  left: -2.381%;
+  top: -2.381%;
+  width: 104.762%;
   height: auto;
   user-select: none;
   -webkit-user-select: none;

@@ -33,7 +33,7 @@
 
   /* Every shape is drawn with its box centred on MID (figure units, 1000 x
      420), large; once its lengths are on, it is carried left until that
-     centre stands at ASIDE_X, the middle of the board's left half -- the
+     centre stands at ASIDE_X, a little right of the middle of the board's left half, so a left side's label clears the frame -- the
      right half is the bird's. Three answers each: the right one, and the
      two slips worth answering, each with its own line (`wrong`, by the
      answer, with the words at which the shape's sides breathe). `told` is
@@ -43,7 +43,7 @@
        Every side has its length written on -- all four of the rectangle's
      too -- and sides of one length share one ink. The triangle is drawn a
      size up (12 : 9 : 15, 25 figure units to the cm). */
-  var MID_X = 500, ASIDE_X = 250;
+  var MID_X = 500, ASIDE_X = 290;
   var WALK_PER_SIDE = 1.0;   /* s: the light's pace round the boundary -- a side a length's carry (Beats.termFly) */
   var QS = [
     { pts: S.rect(332, 105, 336, 210), sum: [8, 5, 8, 5], total: 26,

@@ -227,9 +227,6 @@
 .q-box.is-wrong .q-box__rect { fill: color-mix(in srgb, var(--wrong-fill) 30%, var(--snow)); stroke: var(--wrong-border); stroke-width: 3.4; stroke-dasharray: none; }
 .q-box:focus-visible .q-box__rect { stroke: var(--ice-ink); stroke-width: 3.6; stroke-dasharray: none; }
 .q-box__text { fill: var(--ink); font-size: 24px; opacity: 0; stroke: none; }
-.q-badge { opacity: 0; }
-.q-badge__ring { fill: var(--right-border); }
-.q-badge__tick { fill: none; stroke: var(--snow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- The pointing hand ------------------------------------------------- */
 .hand-layer {

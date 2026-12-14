@@ -179,7 +179,7 @@
      on every screen (a 4:3 tablet, a phone on its side, a wide monitor);
      the factors were taken from a 16:9 screen, where the board is 160vh. */
   --board-w: min(1500px, 96vw, 160vh);
-  --row-top: 16%;
+  --row-top: 19%;
   --row-bottom: 11%;
   --board-pad-y: clamp(10px, calc(var(--board-w) * .01375), 22px);
   --board-pad-x: clamp(18px, calc(var(--board-w) * .032), 44px);
@@ -347,7 +347,7 @@ body {
   position: relative;
   flex: 0 0 auto;
   align-self: flex-end;
-  height: 120%;
+  height: 100%;
   aspect-ratio: 1;
   pointer-events: none;
 }
@@ -565,7 +565,9 @@ body {
      `left` for the widest line each time the bird takes centre stage; this
      is the fallback, tuned for "Let's have a quick warm up." */
   left: 37%;
-  bottom: 8%;
+  /* low enough that the feet land on the snow in the foreground, not
+     mid-air over the far field */
+  bottom: 0%;
   height: 44%;
   aspect-ratio: 1;
   transform: translateX(-50%);

@@ -614,12 +614,10 @@
     sfx('correct');
     var c = box.centre;
     M.set(box.text, { opacity: 0, scale: 0.7, transformOrigin: 'center center' });
-    M.set(box.badge, { opacity: 1, scale: 0, transformOrigin: 'center center' });
-    var tl = M.timeline({ willChange: [box.text, box.badge], willChangeValue: 'transform, opacity' });
+    var tl = M.timeline({ willChange: box.text, willChangeValue: 'transform, opacity' });
     tl.to(box.rect, { scale: 1.05, transformOrigin: c.x + 'px ' + c.y + 'px', duration: M.dur(0.14), ease: 'power2.out' }, 0)
       .to(box.rect, { scale: 1, duration: M.dur(0.3), ease: M.POP }, M.gap(0.14))
-      .to(box.text, { opacity: 1, scale: 1, duration: M.dur(0.36), ease: 'back.out(1.7)' }, M.gap(0.06))
-      .to(box.badge, { scale: 1, duration: M.dur(0.34), ease: M.POP }, M.gap(0.16));
+      .to(box.text, { opacity: 1, scale: 1, duration: M.dur(0.36), ease: 'back.out(1.7)' }, M.gap(0.06));
     return tl;
   }
   function boxWrong(box) {

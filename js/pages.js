@@ -54,20 +54,16 @@
   var el = S.el, round2 = S.round2;
 
   /* ---- a name box, hung under a figure ------------------------------------
-     b: { name, x, y, w, h }; the pill, the tick and the word inside. */
+     b: { name, x, y, w, h }; the pill and the word inside. */
   function buildBox(group, b) {
     var w = b.w || BOX_W, hh = b.h || BOX_H;
     var cy = b.y + hh / 2;
     var g = el('g', { 'class': 'q-box', 'data-name': b.name, tabindex: 0, role: 'button' });
     var rect = el('rect', { 'class': 'q-box__rect', x: b.x, y: b.y, width: w, height: hh, rx: hh / 2 });
-    var badge = el('g', { 'class': 'q-badge' });
-    badge.appendChild(el('circle', { 'class': 'q-badge__ring', cx: b.x + 24, cy: cy, r: 10 }));
-    badge.appendChild(el('path', { 'class': 'q-badge__tick',
-      d: 'M' + (b.x + 18.5) + ' ' + cy + ' L' + (b.x + 22.5) + ' ' + (cy + 4) + ' L' + (b.x + 29.5) + ' ' + (cy - 4) }));
-    var text = el('text', { 'class': 'figure-label q-box__text', x: b.x + w / 2 + 9, y: cy + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
-    g.appendChild(rect); g.appendChild(badge); g.appendChild(text);
+    var text = el('text', { 'class': 'figure-label q-box__text', x: b.x + w / 2, y: cy + 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' });
+    g.appendChild(rect); g.appendChild(text);
     group.appendChild(g);
-    var box = { name: b.name, g: g, rect: rect, badge: badge, text: text, filled: false,
+    var box = { name: b.name, g: g, rect: rect, text: text, filled: false,
                 centre: { x: b.x + w / 2, y: cy } };
     emptyBox(box);
     return box;

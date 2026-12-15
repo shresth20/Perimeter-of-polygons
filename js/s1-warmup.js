@@ -16,7 +16,6 @@
   var Flow = global.Flow, Beats = global.Beats, Pages = global.Pages, S = global.Shapes, W = global.W, M = global.Motion;
   if (!Pages || !Pages.addSection) { console.error('s1-warmup.js: load js/pages.js first.'); return; }
   var K = Pages.kit;
-  function T(k, r) { return global.T ? global.T(k, r) : k; }
   var BEAT = K.BEAT, SHORT = K.SHORT;
   var NUDGE_AFTER = 2400;
 

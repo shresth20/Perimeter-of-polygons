@@ -41,7 +41,7 @@
   var OPTS = [28, 30, 26], RIGHT = 1;
   var WRONG = { 28: { key: 'i2Wrong28', at: 'every side' }, 26: { key: 'i2Wrong26', at: 'all 7 sides' } };
   var NOT_QUITE = { key: 'bNotQuite', at: 'all the sides' };
-  var TOLD_AT = '4 + 5', REVEAL_AT = 'Add all';
+  var TOLD_AT = 'sum of all', REVEAL_AT = 'Add all';
   /* the irregular heptagon with exactly those sides, in cm about its centre */
   var IRR_CM = [[0.142, -4.981], [3.782, -3.322], [4.645, 1.603], [3.055, 4.146], [-2.944, 4.273], [-4.577, 0.622], [-4.104, -2.341]];
   function irregular() {
@@ -58,7 +58,8 @@
   function walkSecs(key, said, pace) {
     var I = global.I18n;
     if (!said || !I || !I.cues || !I.cues(key)) return pace;
-    var left = (K.voiceAt(key, '=') - (performance.now() - said)) / 1000;
+    var end = T(key).indexOf('=') >= 0 ? '=' : 'cm';   /* the walk ends as the total is said */
+    var left = (K.voiceAt(key, end) - (performance.now() - said)) / 1000;
     return Math.max(pace * 0.5, Math.min(pace, left));
   }
   /* The line for the wrong answer tapped (a pill's label, "28 cm"). */

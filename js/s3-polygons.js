@@ -238,13 +238,11 @@
       .then(function () { return Flow.wait(SHORT); })
       .then(function () { return Flow.anim(Beats.cardsIn(cards, 0.22)); })
       .then(function () { return Flow.wait(LOOK); })
-      .then(function () { return K.speakBySentence('o4Great', 'happy'); })
-      .then(function () { return Flow.wait(BEAT); })
-      /* as "sides or angles" is said, the irregular polygon's sides breathe */
+      /* as "two kinds" is said, both polygons' sides breathe */
       .then(function () {
-        var sides = Array.prototype.slice.call(cards[1].querySelectorAll('.shape__side'));
-        K.onPhrase('o4IrrDef', 'sides or angles', function () { return Flow.anim(Beats.partPulse(sides, 2)); });
-        return K.say('o4IrrDef');
+        var sides = Array.prototype.slice.call(grid.querySelectorAll('.shape__side'));
+        K.onPhrase('o4Great', 'two kinds', function () { return Flow.anim(Beats.partPulse(sides, 2)); });
+        return K.speakBySentence('o4Great', 'happy');
       })
       .then(function () { return Flow.wait(BEAT); })
       .then(function () { return K.say('o4Next'); })

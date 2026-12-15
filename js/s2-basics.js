@@ -49,11 +49,11 @@
     { pts: S.rect(332, 105, 336, 210), sum: [8, 5, 8, 5], total: 26,
       ask: 'b1Ask', opts: [13, 40, 26], right: 2,
       wrong: { 13: { key: 'b1Wrong13', at: 'has four' }, 40: { key: 'b1Wrong40', at: 'add the sides' } },
-      told: 'b1Right', toldAt: '8 + 5', reveal: 'b1Reveal' },
+      told: 'b1Right', toldAt: 'sum of all', reveal: 'b1Reveal' },
     { pts: S.rect(386, 96, 228, 228), sum: [15, 15, 15, 15], total: 60,
       ask: 'b2Ask', opts: [30, 60, 225], right: 1,
       wrong: { 30: { key: 'b2Wrong30', at: 'has four' }, 225: { key: 'b2Wrong225', at: 'add the sides' } },
-      told: 'b2Right', toldAt: '15 + 15', reveal: 'b2Reveal' },
+      told: 'b2Right', toldAt: 'sum of all', reveal: 'b2Reveal' },
     { pts: [{ x: 350, y: 97.5 }, { x: 650, y: 97.5 }, { x: 650, y: 322.5 }], sum: [12, 9, 15], total: 36,
       ask: 'b3Ask', opts: [36, 45, 27], right: 0,
       wrong: { 45: { key: 'b3Wrong45', at: 'Add 12' }, 27: { key: 'b3Wrong27', at: 'has three' } },
@@ -89,7 +89,8 @@
   function walkSecs(key, said, pace) {
     var I = global.I18n;
     if (!said || !I || !I.cues || !I.cues(key)) return pace;
-    var left = (K.voiceAt(key, '=') - (performance.now() - said)) / 1000;
+    var end = T(key).indexOf('=') >= 0 ? '=' : 'cm';   /* the walk ends as the total is said */
+    var left = (K.voiceAt(key, end) - (performance.now() - said)) / 1000;
     return Math.max(pace * 0.5, Math.min(pace, left));
   }
 

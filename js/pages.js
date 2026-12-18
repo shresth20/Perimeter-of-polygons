@@ -361,8 +361,9 @@
   }
 
   /* The bird on the header saying its next line. `along(line)` is acted out
-     on the figure while it is said. */
-  function speak(text, mood, along) {
+     on the figure while it is said. `over` (optional) is the typer's pacing
+     for a line written rather than said (askBack). */
+  function speak(text, mood, along, over) {
     var line = lineOf(text);
     var mine = ++speaking;
     var has = dom.promptLine.textContent.trim().length > 0;
@@ -372,7 +373,7 @@
       M.set(dom.promptLine, { clearProps: 'opacity,transform,filter' });
       mascot.state(mood || 'talking');
       var heard = quiet(voiceOf(line));
-      var said = sayInHeader(line);
+      var said = sayInHeader(line, over);
       return Promise.all([said, heard, along ? along(line) : null]);
     }).then(function () {
       if (mine === speaking) mascot.settle();
@@ -457,8 +458,14 @@
   function sayOne(line, mood, along) {
     return birdOnHeader() ? speak(line, mood, along) : arriveSaying(line, mood, along);
   }
+  /* Every line asked for bumps `asked`, at the moment it is asked for (not
+     when it starts to show), so a line queued behind another can tell that
+     something newer has been said since (wrongThenAsk). */
+  var asked = 0;
+
   /* Say a line: a key, or a { text, vo } line. */
   function say(key, mood, along) {
+    asked++;
     var line = typeof key === 'string' ? keyed(key) : lineOf(key);
     /* the bird on its perch says everything in the perch's bubble */
     if (perch && perch.open) return perchLine(line, mood);
@@ -680,7 +687,8 @@
      recording under it. `verdict` ('yes' | 'no') tints the bubble green or
      red for an answer's feedback; none puts it back to white. A newer line
      cuts an older one off. */
-  function perchLine(text, mood, verdict) {
+  function perchLine(text, mood, verdict, over) {
+    asked++;
     var P = perch || (perch = perchBuild());
     var line = typeof text === 'string' ? keyed(text) : lineOf(text);
     var mine = ++speaking;
@@ -690,7 +698,8 @@
     /* Skipped over: only its last sentence is shown, but every beat armed on
        its words (onPhrase) is let go all the same, as say() does. */
     if (fast) { began(line.text); parts.forEach(function (s) { began(s); }); parts = parts.slice(-1); }
-    var cues = fast ? null : cuesFor(line.text, line.vo);
+    /* `over`: a line written at its own pace (askBack), not on any recording's clock */
+    var cues = fast || over ? null : cuesFor(line.text, line.vo);
     var up = P.open ? Promise.resolve() : perchOpen(P);
     return up.then(function () {
       if (mine !== speaking || perch !== P) return;
@@ -710,7 +719,7 @@
           return Promise.resolve(hold).then(function () {
             if (mine !== speaking || perch !== P) return;
             var late = performance.now() - t0;
-            var said = P.say(s, at ? { at: at.map(function (c) { return Math.max(0, c - late); }) } : undefined);
+            var said = P.say(s, at ? { at: at.map(function (c) { return Math.max(0, c - late); }) } : over);
             if (!P.shown) { P.shown = true; quiet(Flow.anim(Beats.bubbleIn(P.bubble))); }
             return said;
           });
@@ -805,9 +814,10 @@
       cls: 'card--perch' + (cls ? ' ' + cls : '') }));
   }
   /* The steps card under the bird (W.stepsCard): "a + a + a = 3a" over
-     "= 3 × side", the "=" signs one above the other. */
+     "= 3 × side", the "=" signs one above the other. `o.ask` sets a
+     drop-down where the result goes (W.stepsCard). */
   function perchSteps(o) {
-    return fitPerch(W.stepsCard(perchRow(), { terms: o.terms, eq: o.eq, rule: o.rule, cls: 'card--perch' }));
+    return fitPerch(W.stepsCard(perchRow(), { terms: o.terms, eq: o.eq, rule: o.rule, ask: o.ask, cls: 'card--perch' }));
   }
 
   /* ---- the question under the bird ---------------------------------------
@@ -915,9 +925,47 @@
      the bird says the line. Resolves when it is over (or, for a line not yet
      recorded, when the time it would take is up). */
   function perchHear(key, mood) {
+    asked++;
     var mine = ++speaking;
     mascot.state(mood || 'talking');
     return voiceOver(key).then(function () { if (mine === speaking) mascot.settle(); });
+  }
+
+  /* ---- a wrong answer's line, then the question back ---------------------
+     Every question in the lesson answers a wrong try with a line of its own
+     (written and heard). Once that line -- its recording -- is over, the
+     question is put back where it was asked, in the header or in the bird's
+     bubble, so the learner is left looking at what to do, not at what went
+     wrong. It is WRITTEN back only, quickly, and not said again. Nothing is
+     put back if a newer line has been asked for in the meantime (another
+     try, the right answer's line, the page moving on), nor under Skip.
+       A question of several sentences ("Is this polygon regular or
+     irregular? Swipe it to the correct side.") is put back as it was left
+     on screen: its last sentence -- one sentence on screen at a time.
+     Resolves with the wrong line (not the question after it), so a caller
+     that holds its answers back until the line is over keeps doing so. */
+  var ASK_BACK = { perChar: 24 };   /* ms per character: a quick write, no voice */
+  function lastSentence(text) {
+    var parts = sentencesOf(text);
+    return parts ? parts[parts.length - 1].trim() : String(text);
+  }
+  function askBack(key) {
+    if (Flow.isFast() || !key) return Promise.resolve();
+    var line = { text: lastSentence(T(key)), vo: null };
+    if (perch && perch.open) return perchLine(line, 'idle', null, ASK_BACK);
+    if (!birdOnHeader()) return Promise.resolve();
+    asked++;
+    return speak(line, 'idle', null, ASK_BACK);
+  }
+  function wrongThenAsk(key, ask, mood, verdict) {
+    var onPerch = !!(perch && perch.open);
+    var told = onPerch ? perchLine(key, mood || 'confused', verdict || 'no') : say(key, mood || 'confused');
+    var mine = asked;
+    quiet(told.then(function () {
+      if (mine !== asked || Flow.isFast()) return null;
+      return askBack(ask);
+    }));
+    return told;
   }
   /* The perch taken down: the bubble shuts, the bird jumps away behind the
      board, the row under it goes. */
@@ -925,6 +973,7 @@
     var P = perch;
     if (!P) return Promise.resolve();
     speaking++;
+    asked++;
     var shut = P.bubble.hasAttribute('hidden') ? Promise.resolve() : Flow.anim(Beats.bubbleOut(P.bubble));
     var bird = mascot.el.parentNode === P.stand ? mascotJumpOut() : Promise.resolve();
     var rest = Flow.anim(Beats.cardOut(Array.prototype.slice.call(P.answers.children)));
@@ -1005,6 +1054,7 @@
 
   /* ---- a scene, over ------------------------------------------------------- */
   function wipeBoard() {
+    asked++;   /* no question is put back onto a board being cleared */
     /* a bird on its perch goes with the perch */
     var gone = perch ? perchDown() : mascotJumpOut();
     var shut = Flow.anim(Beats.bubbleOut(dom.bubble));
@@ -1546,23 +1596,49 @@
       .then(function () { return Flow.wait(SHORT); });
   }
 
-  /* The end, as at the welcome: the board closes, the bird says its last
-     lines centre stage in the bubble, confetti over the frame, then Play
-     again. */
-  function sceneEnd() {
-    return centreStage(['endGood', 'endDone'])
+  /* One more line in the centre-stage bubble, after centreStage's: the
+     bubble morphs to it, as it does between centreStage's own lines. */
+  function centreSay(key) {
+    var line = keyed(key);
+    mascot.state('talking');
+    var heard = quiet(voiceOf(line));
+    return Promise.all([sayBubble(line), heard]).then(function () { mascot.settle(); });
+  }
+  /* Centre stage, the bird's lines, confetti over the frame. */
+  function cheerCentre(keys) {
+    return centreStage(keys)
       .then(function () { mascot.state('celebrating'); celebrate(dom.frame); return Flow.wait(1600); })
-      .then(function () { mascot.settle(); return Flow.wait(SHORT); })
-      .then(function () {
-        M.button3d(dom.restartBtn, { edge: 4 });
-        Beats.controlIn(dom.restartBtn);
-        return Flow.once(dom.restartBtn);
-      })
+      .then(function () { mascot.settle(); return Flow.wait(SHORT); });
+  }
+  /* Play again, in Next's corner: the lesson from the top. */
+  function playAgain() {
+    M.button3d(dom.restartBtn, { edge: 4 });
+    Beats.controlIn(dom.restartBtn);
+    return Flow.once(dom.restartBtn)
       .then(function () {
         Beats.sfx('click');
         return Flow.anim(Beats.controlOut(dom.restartBtn));
       })
       .then(function () { global.Pages.run(); });
+  }
+  /* The very end of the lesson, as at the welcome: the board closes, the
+     bird says its last lines centre stage in the bubble, confetti over the
+     frame, then Play again. */
+  function finale(keys) {
+    return cheerCentre(keys).then(playAgain);
+  }
+  /* The end of the lesson's teaching. When a section is set after it (the
+     check-your-understanding questions, s6-check.js), the bird says that
+     section's lead-in line here and hands over to Next instead of Play
+     again; that section ends the lesson with finale(). */
+  function sceneEnd() {
+    var keys = ['endGood', 'endDone'];
+    if (!late.length) return finale(keys);
+    var lead = late[0].lead;
+    return cheerCentre(keys)
+      .then(function () { return lead ? Flow.wait(BEAT).then(function () { return centreSay(lead); }) : null; })
+      .then(function () { return Flow.wait(SHORT); })
+      .then(function () { return handOver(); });
   }
 
   /* ======================================================================
@@ -1570,10 +1646,13 @@
    * ====================================================================== */
   var SCENES = [{ name: 'Welcome', play: sceneWelcome }];
   var sections = [];
+  var late = [];         /* sections set after "The end" (spec.afterEnd) */
   var ended = false;
 
   function addSection(spec) {
     if (!spec || !spec.scenes) return;
+    /* a section played after the end scene is put in place by closeLesson() */
+    if (spec.afterEnd && !ended) { late.push(spec); return; }
     spec.first = SCENES.length;
     spec.count = spec.scenes.length;
     sections.push(spec);
@@ -1588,6 +1667,12 @@
     if (ended) return;
     ended = true;
     SCENES.push({ name: 'The end', play: sceneEnd });
+    late.forEach(function (spec) {
+      spec.first = SCENES.length;
+      spec.count = spec.scenes.length;
+      sections.push(spec);
+      spec.scenes.forEach(function (sc) { SCENES.push(sc); });
+    });
   }
 
   var at = 0, page = 0, seen = [], seek = 0, seekIn = -1, watchers = [];
@@ -1616,6 +1701,7 @@
     if (sayBubble) sayBubble.clear();
     if (sayPrompt) sayPrompt.clear();
     speaking++;
+    asked++;
     awaiting = [];
     begun = { text: null, at: 0 };
     if (global.I18n) global.I18n.stop();
@@ -1710,6 +1796,7 @@
     perchSay: perchLine, perchVoice: perchVoice, perchChoices: perchChoices,
     perchClear: perchClear, perchSum: perchSum, perchSteps: perchSteps, perchDown: perchDown,
     perchUp: perchUp, perchRow: perchRow, perchAsk: perchAsk, perchHear: perchHear,
+    wrongThenAsk: wrongThenAsk, askBack: askBack, finale: finale,
     armQuiz: armQuiz, armSwipe: armSwipe, armTapSides: armTapSides,
     dragGuide: function (to) { return W.dragGuide(dom.tray, to); },
     ripple: ripple, quiet: quiet, clearInline: clearInline

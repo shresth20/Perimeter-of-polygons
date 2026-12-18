@@ -86,11 +86,12 @@
   --shape-black:     var(--ink);       /* the polygons drawn alike (sections 4-5), and
                                           the strokes marking equal sides: the
                                           game's own indigo, not black */
-  /* The warm-up's one colour pair, the same on every shape: the perimeter
-     is a gold boundary, the area a deep blue inside, blinking over the
-     card's light blue. */
+  /* The warm-up's one colour code, the same on every card: a yellow
+     boundary round a light blue inside. Asked about the perimeter, the
+     yellow boundary is drawn thick; asked about the area, the inside fills
+     a stronger blue, blinking over the card's own. Solid colour, no glow. */
   --area-wash:       #BFD4FA;          /* every card's inside: a light blue     */
-  --area-lit:        var(--ice-ink);   /* the lit inside: a deep blue           */
+  --area-lit:        #7FAEFF;          /* the lit inside: a stronger solid blue */
   --area-rim:        color-mix(in srgb, var(--ice-deep) 45%, var(--ice-3)); /* its edge, plain */
   --perim-glow:      #FFB51C;
 

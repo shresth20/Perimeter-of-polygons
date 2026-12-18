@@ -1,8 +1,10 @@
 /* ==========================================================================
  * s1-warmup.js -- the warm-up: perimeter or area?
  * --------------------------------------------------------------------------
- * Six shapes, one at a time, each on an ice card with either its boundary
- * lit (yellow) or its inside lit (dark blue, blinking); the learner swipes the card
+ * Six shapes, one at a time, each on an ice card in the same colour code
+ * (a yellow boundary, a light blue inside) with either its boundary lit (the
+ * yellow drawn thick) or its inside lit (a stronger solid blue, blinking); the
+ * learner swipes the card
  * left (Perimeter) or right (Area). The two side panels stay for the whole
  * sorting and keep every card sorted into them. Each page turns by itself
  * once its shape is sorted, and the next shape comes in. After the last one
@@ -82,9 +84,9 @@
   function playItem(it, i) {
     var mid = middleOf(it.pts);
     var card = K.buildCard(group, mid.x, mid.y);
-    /* every card wears the same look -- a light blue inside with a plain
-       blue edge -- so only the highlight tells the two apart: a yellow
-       boundary, or the inside blinking dark blue */
+    /* every card wears the same colour code -- a yellow boundary round a
+       light blue inside -- so only the highlight tells the two apart: the
+       yellow boundary drawn thick, or the inside a stronger solid blue */
     var shape = S.build(card.g, it.pts, { perim: it.hi === 'perim', area: it.hi === 'area',
                                           cls: 'shape--area' });
     var last = i === ITEMS.length - 1;
@@ -120,7 +122,8 @@
           onTouch: function () { if (stopHand) { stopHand(); stopHand = null; } },
           onWrong: function () {
             K.onPhrase(it.wrong, it.at, function () { if (!answered) return Flow.anim(flash(shape)); });
-            K.quiet(K.speakBySentence(it.wrong, 'confused'));
+            /* told why; then the question is back in the header */
+            K.quiet(K.wrongThenAsk(it.wrong, 'w1Ask'));
           }
         });
       })
@@ -129,7 +132,7 @@
         if (stopHand) { stopHand(); stopHand = null; }
         /* landed in its panel: the golden boundary or the blinking dark
            inside fades out, leaving the plain light blue shape -- every
-           sorted card looks alike, nothing glows once it is sorted */
+           sorted card looks alike, nothing is lit once it is sorted */
         K.quiet(Flow.anim(Beats.highlightOff(shape)));
         return Flow.wait(Beats.ringing());
       })

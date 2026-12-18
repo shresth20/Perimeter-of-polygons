@@ -135,7 +135,8 @@
             K.onPhrase(w.key, w.at, function () {
               if (!answered) return Flow.anim(Beats.partPulse(shape.sides, 1));
             });
-            return K.perchSay(w.key, 'confused', 'no');
+            /* told why (the bubble red); then the question is back in it */
+            return K.wrongThenAsk(w.key, q.ask, 'confused', 'no');
           }
         });
       })

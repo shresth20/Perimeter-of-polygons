@@ -119,7 +119,8 @@
           group: gNames,
           onTouch: function () { touched = true; if (guide) guide(); },
           onWrong: function (box, chip) {
-            K.quiet(K.speakBySentence('o1Wrong' + SIDES[box.name] + 'Not' + SIDES[chip.dataset.name], 'confused'));
+            /* told why; then the question is back in the header */
+            K.quiet(K.wrongThenAsk('o1Wrong' + SIDES[box.name] + 'Not' + SIDES[chip.dataset.name], 'o1Ask'));
           },
           onRight: function (box, chip, placed) {
             K.burstAt(box.centre.x, box.centre.y);
@@ -186,7 +187,7 @@
         }));
         return K.armSwipe(card, zones, it.answer, {
           onTouch: function () { if (stopHand) { stopHand(); stopHand = null; } },
-          onWrong: function () { hint(); K.quiet(K.speakBySentence(it.wrong, 'confused')); },
+          onWrong: function () { hint(); K.quiet(K.wrongThenAsk(it.wrong, 'o3Ask')); },
           /* sorted: any marks go as it flies into its panel */
           onRight: unmark
         });

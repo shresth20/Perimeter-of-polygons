@@ -45,8 +45,9 @@
      copy of "= 3a" with its "a" rewritten "× side": "= 3 × side", the two
      "=" one above the other. Laid out up front, unseen, so the card is its
      final size from the start and nothing in it moves as it fills. */
-  function workCard(n, eq, rule) {
-    return K.perchSteps({ terms: aLabels(n), eq: T(eq), rule: T(rule) });
+  function workCard(n, eq, rule, ask) {
+    return K.perchSteps({ terms: aLabels(n), eq: T(eq), rule: T(rule),
+      ask: ask ? { options: ask.options.map(function (k) { return T(k); }), placeholder: T('ddPlaceholder'), label: T('a11yDropdown') } : null });
   }
   /* Every "a" in: "= 3a" ends the line, then is written again under it. */
   function finishWork(w) {
@@ -57,9 +58,17 @@
   /* Next pressed: the bird drops away with its bubble and the working, and
      the shape goes, all at once. */
   function clearPage(g) {
+    dropAll();
     return Promise.all([K.perchDown(), Flow.anim(Beats.clearFigure([g]))]).then(function () {
       if (g.parentNode) g.parentNode.removeChild(g);
     });
+  }
+  /* A drop-down's list hangs over the page, outside the board: taken off
+     with its page, and at once on a replay or a jump. */
+  var dropdowns = [];
+  function dropAll() {
+    dropdowns.forEach(function (w) { w.ask.dd.destroy(); });
+    dropdowns = [];
   }
 
   /* ---- page 1: the triangle, tapped --------------------------------------- */
@@ -123,7 +132,8 @@
       /* the bird up on the right, the working under it */
       .then(function () { return K.perchUp(); })
       .then(function () {
-        w = workCard(o.pts.length, o.eq, o.rule);
+        w = workCard(o.pts.length, o.eq, o.rule, o.ask);
+        if (w.ask) dropdowns.push(w);
         return Flow.anim(Beats.cardIn(w.el));
       })
       .then(function () {
@@ -131,10 +141,83 @@
           onSide: function (k) { Beats.lightSide(shape, k, { label: true }); w.term('a', shape.ink(k), shape.labels[k]); }
         }));
       })
-      .then(function () { return finishWork(w); })
+      /* the square's result is written; the pentagon's is asked for */
+      .then(function () { return o.ask ? askResult(w, o.ask) : finishWork(w); })
       .then(function () { return K.perchSay(o.say); })
       .then(function () { return K.handOver(); })
       .then(function () { return clearPage(g); });
+  }
+
+  /* ---- the pentagon's result, asked in a drop-down --------------------------
+     Every "a" in, "= [ ? ]" stands where "= 5a" would, and the bird asks
+     what the sum is equal to. The drop-down holds the answers (5a, a + 5,
+     a⁵). A wrong one shows in the pill, shakes red and is told why (the
+     line for the answer chosen, the bubble red); once that line is over the
+     question is back in the bubble and the pill empty again, the wrong
+     answer spent in the list. The right one goes green, gives way to "= 5a"
+     written plainly, "Correct!" is said, and "= 5 × side" is written under
+     it. */
+  function askResult(w, ask) {
+    var dd = w.ask.dd;
+    var stopHand = null, touched = false;
+    function unhand() { touched = true; if (stopHand) { stopHand(); stopHand = null; } }
+    return w.asking()
+      .then(function () { return K.perchSay(ask.key); })
+      .then(function () {
+        K.quiet(Flow.wait(NUDGE_AFTER).then(function () {
+          if (touched || Flow.isFast()) return;
+          stopHand = W.handNudge(dd.btn, { x: 0.5, y: 0.62 });
+        }));
+        dd.btn.addEventListener('pointerdown', unhand);
+        dd.btn.addEventListener('keydown', unhand);
+        return askDrop(dd, ask.right, {
+          onWrong: function (i) { return K.wrongThenAsk(ask.wrong[i] || 'bNotQuite', ask.key, 'confused', 'no'); }
+        }).then(function (v) { unhand(); return v; }, function (err) { unhand(); throw err; });
+      })
+      .then(function () { return w.answered(); })
+      .then(function () { return K.perchSay('fbCorrect', 'happy', 'yes'); })
+      .then(function () { return Flow.wait(SHORT); })
+      .then(function () { return w.rewrite(); })
+      .then(function () { return Flow.wait(BEAT); });
+  }
+  /* Waits for the right answer to be chosen in the drop-down: resolves once
+     it is (at once, answered, under Skip). A wrong one: o.onWrong(i), a
+     promise, and the drop-down is shut until it is over. */
+  function askDrop(dd, right, o) {
+    var live = true, busy = false;
+    dd.live(true);
+    dd.onPick(function (i) {
+      if (!live || busy) return;
+      dd.show(i);
+      if (i === right) {
+        live = false;
+        dd.live(false);
+        Beats.choiceRight(dd.btn);
+        dom.gate.dispatchEvent(new MouseEvent('click'));
+        return;
+      }
+      busy = true;
+      dd.live(false);
+      dd.strike(i);
+      var shook = Flow.anim(Beats.choiceWrong(dd.btn));
+      K.quiet(Promise.all([shook, o.onWrong ? o.onWrong(i) : null]).then(function () {
+        busy = false;
+        if (!live) return;
+        dd.btn.classList.remove('is-wrong');
+        dd.show(null);
+        dd.live(true);
+      }));
+    });
+    return Flow.once(dom.gate, { auto: true }).then(
+      function () {
+        live = false;
+        dd.live(false);
+        dd.onPick(null);
+        dd.show(right);
+        dd.btn.classList.remove('is-wrong');
+        dd.btn.classList.add('is-right');
+      },
+      function (err) { live = false; dd.onPick(null); throw err; });
   }
 
   /* ---- page 4: the pattern ------------------------------------------------- */
@@ -213,7 +296,8 @@
           onWrong: function (box, chip) {
             var f = DRAG.filter(function (d) { return d.opt === box.name; })[0];
             var m = DRAG.filter(function (d) { return d.opt === chip.dataset.name; })[0];
-            K.quiet(K.speakBySentence(f.wrong + 'Not' + m.n, 'confused'));
+            /* told why; then the question is back in the header */
+            K.quiet(K.wrongThenAsk(f.wrong + 'Not' + m.n, 'r5Ask'));
           },
           onRight: function (box, chip, placed) {
             K.burstAt(box.centre.x, box.centre.y);
@@ -226,9 +310,50 @@
       .then(function () { return Flow.anim(Beats.trayOut(dom.tray, K.chips())); })
       .then(function () {
         K.celebrate();
-        return Flow.wait(Beats.ringing()).then(function () { return K.speakBySentence('r5Done2', 'happy'); });
+        /* "6 sides give 6a, 7 sides give 7a and 8 sides give 8a.": each
+           polygon is lit as its sides are said, and its perimeter as that is;
+           all goes out as the rule ("Perimeter = ...", the line's last
+           sentence, said in the header) begins */
+        DRAG.forEach(function (f, i) {
+          K.onPhrase('r5Done2', f.n + ' sides', function () { spot(shapes, boxes, i, 'shape'); });
+          K.onPhrase('r5Done2', T(f.opt), function () { spot(shapes, boxes, i, 'box'); });
+        });
+        var rule = ruleStart('r5Done2');
+        if (rule) K.onPhrase('r5Done2', rule, function () { spot(shapes, boxes, -1); });
+        return Flow.wait(Beats.ringing())
+          .then(function () { return K.speakBySentence('r5Done2', 'happy'); })
+          .then(function () { spot(shapes, boxes, -1); });
       })
       .then(function () { return K.handOver(); });
+  }
+
+  /* One of the three lit while it is said: its sides breathe in its ink
+     ('shape'), or its perimeter's box glows gold and pops ('box'). Whatever
+     was lit before goes out first; -1 puts everything out. */
+  function spot(shapes, boxes, i, what) {
+    boxes.forEach(function (b, k) { if (k !== i || what !== 'box') b.g.classList.remove('is-spot'); });
+    if (i < 0) return;
+    if (what === 'shape') {
+      if (shapes[i]) K.quiet(Flow.anim(Beats.partPulse(shapes[i].sides, 1)));
+      return;
+    }
+    var b = boxes[i];
+    if (!b) return;
+    b.g.classList.add('is-spot');
+    var c = b.centre;
+    var tl = M.timeline({ willChange: b.g, willChangeValue: 'transform',
+                          revert: function () { M.set(b.g, { clearProps: 'transform' }); } });
+    tl.to(b.g, { scale: 1.12, svgOrigin: c.x + ' ' + c.y, duration: M.dur(0.2), ease: 'power2.out' })
+      .to(b.g, { scale: 1, svgOrigin: c.x + ' ' + c.y, duration: M.dur(0.4), ease: M.POP });
+    K.quiet(Flow.anim(tl));
+  }
+
+  /* The first two words of a line's last sentence (the rule, in r5Done2),
+     read from the line itself so it holds in any language. */
+  function ruleStart(key) {
+    var parts = String(T(key)).match(/[^.!?]+[.!?]*/g);
+    if (!parts || parts.length < 2) return null;
+    return parts[parts.length - 1].trim().split(/\s+/).slice(0, 2).join(' ');
   }
 
   function sceneRegular() {
@@ -236,7 +361,12 @@
       .then(function () { group.removeAttribute('hidden'); })
       .then(pageTriangle)
       .then(function () { return pageWalked({ pts: S.rect(MID_X - 114, 96, 228, 228), eq: 'r2Eq', rule: 'r2Rule', say: 'r2Say' }); })
-      .then(function () { return pageWalked({ pts: S.regular(5, MID_X, 222, 126), eq: 'r3Eq', rule: 'r3Rule', say: 'r3Say' }); })
+      .then(function () {
+        return pageWalked({ pts: S.regular(5, MID_X, 222, 126), eq: 'r3Eq', rule: 'r3Rule', say: 'r3Say',
+          /* the result asked for, in a drop-down: 5a, a + 5, a⁵ */
+          ask: { key: 'r3Ask', options: ['optP5a', 'optPPlus5', 'optPPow5'], right: 0,
+                 wrong: { 1: 'r3WrongPlus', 2: 'r3WrongPow' } } });
+      })
       .then(pagePattern)
       .then(pageDrag);
   }
@@ -247,6 +377,7 @@
     return nodes.length ? [Flow.anim(Beats.cardOut(nodes))] : [];
   }
   function reset() {
+    dropAll();
     group.setAttribute('hidden', '');
     group.textContent = '';
     layerNodes.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });

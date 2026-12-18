@@ -483,11 +483,36 @@
     var cut = shared(String(o.eq || ''), String(o.rule || ''));
     var eq = resultLine(grid, 'steps__eq', cut.head, [cut.a]);
     var rule = resultLine(grid, 'steps__rule', cut.head, [cut.a, cut.b]);
+    /* o.ask: { options, placeholder, label } -- the result asked for rather
+       than given: "= [ ? ]", a drop-down standing in the same cell as
+       "= 5a", built up front (unseen) so the card is its final width from
+       the start. Once answered, answered() swaps it for the result line. */
+    var ask = null;
+    if (o.ask) {
+      var line = h('div', 'card__row steps__rhs steps__ask', grid);
+      var hd = h('span', 'steps__head', line);
+      hd.textContent = '= ';
+      ask = { el: line, dd: dropdown(line, o.ask) };
+      M.set(line, { opacity: 0 });
+    }
     var row = termRow(terms), landed = row.landed;
     return {
-      el: card, terms: terms, landed: landed, term: row.term,
+      el: card, terms: terms, landed: landed, term: row.term, ask: ask,
       equals: function () {
         return landed().then(function () { return Flow.anim(Beats.termIn(eq.el)); });
+      },
+      /* "= [ ? ]" in, once every term is */
+      asking: function () {
+        return landed().then(function () { return Flow.anim(Beats.termIn(ask.el)); });
+      },
+      /* the drop-down, answered, gives way to the result written plainly */
+      answered: function () {
+        ask.dd.close(true);
+        var tl = M.timeline({ revert: function () { M.set(ask.el, { opacity: 0, visibility: 'hidden' }); M.set(eq.el, { opacity: 1 }); } });
+        tl.to(ask.el, { opacity: 0, duration: M.dur(0.25), ease: 'power2.in' })
+          .set(ask.el, { visibility: 'hidden' })
+          .add(Beats.termIn(eq.el));
+        return Flow.anim(tl);
       },
       rewrite: function () {
         if (Flow.isFast() || M.reducedMotion()) {
@@ -499,12 +524,189 @@
         }
         return Flow.anim(Beats.rewriteDown(eq.el, rule.el, rule.ends[0], rule.ends[1]));
       },
-      remove: function () { if (card.parentNode) card.parentNode.removeChild(card); }
+      remove: function () {
+        if (ask) ask.dd.destroy();
+        if (card.parentNode) card.parentNode.removeChild(card);
+      }
+    };
+  }
+
+  /* ---- the drop-down ---------------------------------------------------------
+     A pill holding the answer chosen ("?" until one is), with a caret; a tap
+     opens the list of answers under it -- or over it, where the board has no
+     room below -- and a tap on one chooses it. The list hangs in a fixed
+     layer of its own over the page (as the hand does), so nothing on the
+     board clips it. Keyboard: Enter / Space / Arrow Down opens it, the
+     arrows move through it, Escape shuts it.
+       dropdown(host, o)   o: { options: [text...], placeholder, label }
+       dd.onPick(fn)       fn(i) when answer i is chosen
+       dd.show(i)          answer i in the pill (null: the placeholder)
+       dd.strike(i)        answer i spent: greyed out in the list, not choosable
+       dd.live(on)         the pill can be opened (on) or not
+       dd.close(now)       the list shut
+       dd.destroy()        the list taken off the page
+     A superscript in an answer ("a⁵") is set as a real raised figure, so it
+     reads in the game's own font. */
+  var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+  function writeSup(el, text) {
+    el.textContent = '';
+    String(text).split(/([⁰¹²³⁴-⁹]+)/).forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2) {
+        var s = document.createElement('sup');
+        s.className = 'dd__sup';
+        s.textContent = part.split('').map(function (c) { return SUP[c] || c; }).join('');
+        el.appendChild(s);
+      } else {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+  var DD_GAP = 8;   /* px between the pill and its list */
+  var DD_TYPE = 0.74;   /* the list's type, of the pill's: big enough to tap, small enough to drop down */
+  function dropdown(host, o) {
+    o = o || {};
+    var wrap = h('span', 'dd', host);
+    var btn = h('button', 'dd__btn', wrap);
+    btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    if (o.label) btn.setAttribute('aria-label', o.label);
+    var val = h('span', 'dd__val is-empty', btn);
+    writeSup(val, o.placeholder || '?');
+    var caret = document.createElementNS(NS, 'svg');
+    caret.setAttribute('class', 'dd__caret');
+    caret.setAttribute('viewBox', '0 0 20 20');
+    caret.setAttribute('aria-hidden', 'true');
+    var cp = document.createElementNS(NS, 'path');
+    cp.setAttribute('d', 'M4 7.5 L10 13.5 L16 7.5');
+    caret.appendChild(cp);
+    btn.appendChild(caret);
+
+    var menu = h('div', 'dd__menu', document.body);
+    menu.setAttribute('role', 'listbox');
+    if (o.label) menu.setAttribute('aria-label', o.label);
+    menu.hidden = true;
+    var opts = (o.options || []).map(function (text, i) {
+      var b = h('button', 'dd__opt', menu);
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.dataset.i = i;
+      writeSup(b, text);
+      return b;
+    });
+
+    var open = false, live = true, pickFn = null, tween = null;
+    function enabled() { return opts.filter(function (b) { return !b.disabled; }); }
+    /* under the pill if the frame has room for the list there, else over it;
+       in a size off the pill's own type, as wide as the pill at the least */
+    function place() {
+      var r = btn.getBoundingClientRect();
+      var cs = global.getComputedStyle(btn);
+      menu.style.fontSize = (parseFloat(cs.fontSize) * DD_TYPE).toFixed(2) + 'px';
+      menu.style.minWidth = Math.round(r.width) + 'px';
+      menu.style.left = '0px'; menu.style.top = '0px';
+      var mh = menu.offsetHeight, mw = menu.offsetWidth;
+      var frame = document.getElementById('frame');
+      var fr = frame ? frame.getBoundingClientRect() : { top: 0, bottom: global.innerHeight, left: 0, right: global.innerWidth };
+      var below = r.bottom + DD_GAP + mh <= Math.min(fr.bottom, global.innerHeight) - 4;
+      var x = Math.max(fr.left + 4, Math.min(r.left + r.width / 2 - mw / 2, fr.right - mw - 4));
+      menu.style.left = Math.round(x) + 'px';
+      menu.style.top = Math.round(below ? r.bottom + DD_GAP : r.top - DD_GAP - mh) + 'px';
+      return below ? 1 : -1;
+    }
+    function show() {
+      if (open || !live) return;
+      open = true;
+      menu.hidden = false;
+      var dir = place();
+      wrap.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      if (tween) tween.kill();
+      tween = M.fromTo(menu, { opacity: 0, y: -10 * dir, scale: 0.96, transformOrigin: dir > 0 ? '50% 0%' : '50% 100%' },
+        { opacity: 1, y: 0, scale: 1, duration: M.dur(0.2), ease: 'power2.out' });
+      document.addEventListener('pointerdown', outside, true);
+      global.addEventListener('resize', shut);
+    }
+    function close(now) {
+      if (!open) return;
+      open = false;
+      wrap.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', outside, true);
+      global.removeEventListener('resize', shut);
+      if (tween) tween.kill();
+      if (now || M.reducedMotion()) { menu.hidden = true; M.set(menu, { clearProps: 'opacity,transform' }); return; }
+      tween = M.to(menu, { opacity: 0, scale: 0.96, duration: M.dur(0.15), ease: 'power2.in',
+        onComplete: function () { menu.hidden = true; M.set(menu, { clearProps: 'opacity,transform' }); } });
+    }
+    function shut() { close(true); }
+    function outside(ev) { if (!wrap.contains(ev.target) && !menu.contains(ev.target)) close(); }
+    function choose(i) {
+      close();
+      btn.focus({ preventScroll: true });
+      if (pickFn) pickFn(i);
+    }
+    function onBtn() { if (open) close(); else show(); }
+    function onBtnKey(ev) {
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      show();
+      var list = enabled();
+      if (open && list.length) list[0].focus({ preventScroll: true });
+    }
+    function onMenuKey(ev) {
+      var list = enabled(), at = list.indexOf(document.activeElement);
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); btn.focus({ preventScroll: true }); }
+      else if (ev.key === 'ArrowDown' && list.length) { ev.preventDefault(); list[(at + 1) % list.length].focus({ preventScroll: true }); }
+      else if (ev.key === 'ArrowUp' && list.length) { ev.preventDefault(); list[(at - 1 + list.length) % list.length].focus({ preventScroll: true }); }
+      else if (ev.key === 'Tab') close();
+    }
+    function onOpt(ev) {
+      var b = ev.currentTarget;
+      if (b.disabled || !live) return;
+      choose(+b.dataset.i);
+    }
+    btn.addEventListener('click', onBtn);
+    btn.addEventListener('keydown', onBtnKey);
+    menu.addEventListener('keydown', onMenuKey);
+    opts.forEach(function (b) { b.addEventListener('click', onOpt); });
+
+    return {
+      el: wrap, btn: btn, menu: menu, options: opts,
+      onPick: function (fn) { pickFn = fn; },
+      show: function (i) {
+        var empty = i == null;
+        writeSup(val, empty ? (o.placeholder || '?') : o.options[i]);
+        val.classList.toggle('is-empty', empty);
+        opts.forEach(function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+      },
+      strike: function (i) {
+        var b = opts[i];
+        if (!b) return;
+        b.disabled = true;
+        b.classList.add('is-struck');
+        b.setAttribute('aria-disabled', 'true');
+      },
+      live: function (on) {
+        live = !!on;
+        wrap.classList.toggle('is-live', live);
+        if (!live) close();
+      },
+      close: close,
+      destroy: function () {
+        close(true);
+        btn.removeEventListener('click', onBtn);
+        btn.removeEventListener('keydown', onBtnKey);
+        menu.removeEventListener('keydown', onMenuKey);
+        opts.forEach(function (b) { b.removeEventListener('click', onOpt); });
+        if (menu.parentNode) menu.parentNode.removeChild(menu);
+      }
     };
   }
 
   global.W = {
     HAND_D: HAND_D, HAND_H: HAND_H,
-    sumCard: sumCard, stepsCard: stepsCard, slider: slider, handNudge: handNudge, handDrag: handDrag, handSway: handSway, handSlide: handSlide, dragGuide: dragGuide
+    sumCard: sumCard, stepsCard: stepsCard, dropdown: dropdown, slider: slider, handNudge: handNudge, handDrag: handDrag, handSway: handSway, handSlide: handSlide, dragGuide: dragGuide
   };
 })(window);

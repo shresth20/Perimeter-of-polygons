@@ -130,15 +130,22 @@
   stroke-linejoin: round;
   opacity: 0;
 }
-/* the lit inside: dark blue over the card's light blue, blinking
-   (css/animations.css), so the middle of the shape is what is pointed at */
+/* the lit inside: a stronger solid blue over the card's light blue,
+   blinking (css/animations.css), so the middle of the shape is what is
+   pointed at */
 .shape__area {
   fill: var(--area-lit);
   opacity: 0;
 }
-.shape--area .shape__side { stroke: var(--area-rim); }
-/* every warm-up card wears the same light blue inside */
+/* The warm-up cards (s1-warmup.js, .shape--area): ONE colour code on all
+   six, whatever is asked -- the boundary yellow, the inside light blue.
+   The highlight only says which part is meant, in solid colour with crisp
+   edges (no blur, no halo): asked about the perimeter, the yellow boundary
+   is drawn thick and breathes; asked about the area, the inside fills a
+   stronger solid blue and blinks, while the boundary stays a plain line. */
+.shape--area .shape__side { stroke: var(--perim-glow); }
 .shape--area .shape__fill { fill: var(--area-wash); }
+.shape--area .shape__perim { stroke-width: 14; }
 
 /* The light that walks the boundary: a crisp golden band (no blur), a white core and the
    trail it leaves (see Beats.walk). One dash per layer, placed by the beat. */
@@ -553,3 +560,122 @@
   50%      { box-shadow: 0 .2em .5em var(--shadow-deep), 0 0 0 .4em color-mix(in srgb, var(--c, var(--ice-deep)) 40%, transparent); }
 }
 
+
+/* ---- A perimeter lit while it is said (s4-regular.js, page 5) -------------
+   The box is ringed in solid gold over its green, crisp (no halo).
+   Toggled, not tweened -- the pop is the beat's. */
+.q-box.is-spot .q-box__rect {
+  stroke: var(--gold-deep);
+  stroke-width: 6;
+}
+
+/* ---- The drop-down (widgets.js W.dropdown) ---------------------------------
+   The pentagon's result asked for in the working (s4-regular.js, page 3):
+   "= [ ? ▾ ]" in the working's own type. The pill is the game's answer pill
+   cut to the size of the line; "?" breathes while it waits; a wrong answer
+   goes red, the right one green. Its list hangs over the page in a fixed
+   layer of its own (so the board never clips it), one pill per answer. */
+.steps__ask { grid-column: 2; grid-row: 1; }
+.dd { display: inline-flex; vertical-align: middle; pointer-events: auto; }
+.dd__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .18em;
+  min-width: 2.4em;
+  margin: 0;
+  padding: .02em .22em .06em .4em;
+  border: .07em solid var(--pill-border);
+  border-radius: .32em;
+  background: linear-gradient(180deg, var(--snow) 0%, var(--pill-face-mid) 55%, var(--pill-face-low) 100%);
+  box-shadow: 0 .07em 0 var(--pill-wall), 0 .12em .3em var(--shadow-soft);
+  font: inherit;
+  line-height: 1.1;
+  color: var(--ink);
+  cursor: default;
+  pointer-events: none;
+  transition: border-color .2s ease, background .25s ease, box-shadow .2s ease;
+}
+.dd.is-live .dd__btn { cursor: pointer; pointer-events: auto; }
+.dd.is-live .dd__btn:hover { filter: brightness(1.03); }
+.dd__btn:focus-visible { outline: none; border-color: var(--ice-ink); box-shadow: 0 .07em 0 var(--pill-wall), 0 0 0 .1em color-mix(in srgb, var(--ice-3) 70%, transparent); }
+/* the waiting "?" breathes, so the pill reads as the thing to tap */
+.dd.is-live .dd__btn::after {
+  content: "";
+  position: absolute;
+  inset: -.12em;
+  border-radius: .4em;
+  box-shadow: 0 0 0 .08em var(--gold), 0 0 .35em var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  animation: dd-ask 1.3s ease-in-out infinite;
+}
+.dd.is-open .dd__btn::after { animation: none; opacity: 0; }
+@keyframes dd-ask {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: .85; }
+}
+.dd__val { min-width: 1.2em; text-align: center; color: var(--ink); }
+.dd__val.is-empty { color: var(--ice-deep); }
+.dd__caret {
+  width: .62em;
+  height: .62em;
+  flex: none;
+  fill: none;
+  stroke: var(--ice-deep);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .2s ease;
+}
+.dd.is-open .dd__caret { transform: rotate(180deg); }
+.dd__btn.is-wrong {
+  border-color: var(--wrong-border);
+  background: linear-gradient(180deg, var(--snow) 0%, color-mix(in srgb, var(--wrong-fill) 45%, var(--snow)) 100%);
+  box-shadow: 0 .07em 0 var(--wrong-border), 0 .12em .3em var(--shadow-soft);
+}
+.dd__btn.is-wrong .dd__val, .dd__btn.is-wrong .dd__caret { color: var(--wrong-border); stroke: var(--wrong-border); }
+.dd__btn.is-right {
+  border-color: var(--right-border);
+  background: linear-gradient(180deg, var(--snow) 0%, color-mix(in srgb, var(--right-fill) 45%, var(--snow)) 100%);
+  box-shadow: 0 .07em 0 var(--right-border), 0 .12em .3em var(--shadow-soft);
+}
+.dd__btn.is-right .dd__val { color: var(--right-border); }
+.dd__btn.is-right .dd__caret { stroke: var(--right-border); }
+.dd__sup { font-size: .6em; line-height: 0; vertical-align: .9em; }
+
+.dd__menu {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: .14em;
+  padding: .16em;
+  border-radius: .42em;
+  background: linear-gradient(180deg, var(--snow) 0%, var(--ice-1) 100%);
+  box-shadow:
+    0 0 0 .06em var(--pill-border),
+    0 .1em 0 .06em var(--pill-wall),
+    0 .35em .8em var(--shadow-deep);
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+.dd__menu[hidden] { display: none; }
+.dd__opt {
+  margin: 0;
+  padding: .12em .5em .16em;
+  border: 0;
+  border-radius: .3em;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.dd__opt:hover, .dd__opt:focus-visible { outline: none; background: color-mix(in srgb, var(--ice-3) 45%, var(--snow)); color: var(--ice-ink); }
+.dd__opt.is-struck { color: color-mix(in srgb, var(--wrong-border) 55%, var(--snow)); text-decoration: line-through; text-decoration-thickness: .07em; cursor: default; background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .dd.is-live .dd__btn::after { animation: none; opacity: .6; }
+}

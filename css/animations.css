@@ -33,8 +33,8 @@
   0%, 100% { opacity: .75; }
   50%      { opacity: 1; }
 }
-/* the lit inside blinks: dark blue, then the card's light blue showing
-   through, and back */
+/* the lit inside blinks: a brighter light blue, then the card's own light
+   blue showing through, and back */
 .shape__area.is-pulsing { animation: area-blink 1.1s ease-in-out infinite; }
 @keyframes area-blink {
   0%, 100% { opacity: 1; }

@@ -43,10 +43,12 @@
        Every side has its length written on -- all four of the rectangle's
      too -- and sides of one length share one ink. The triangle is drawn a
      size up (12 : 9 : 15, 25 figure units to the cm). */
-  var MID_X = 500, ASIDE_X = 290;
+  var MID_X = 500, ASIDE_X = 270;
   var WALK_PER_SIDE = 1.0;   /* s: the light's pace round the boundary -- a side a length's carry (Beats.termFly) */
   var QS = [
-    { pts: S.rect(332, 105, 336, 210), sum: [8, 5, 8, 5], total: 26,
+    /* 300 x 188 (8 : 5): narrow enough that its right-hand "5 cm" stays
+       clear of the bird beside it */
+    { pts: S.rect(350, 116, 300, 188), sum: [8, 5, 8, 5], total: 26,
       ask: 'b1Ask', opts: [13, 40, 26], right: 2,
       wrong: { 13: { key: 'b1Wrong13', at: 'has four' }, 40: { key: 'b1Wrong40', at: 'add the sides' } },
       told: 'b1Right', toldAt: 'sum of all', reveal: 'b1Reveal' },
@@ -260,17 +262,49 @@
       .then(function () { light(null); }, function (err) { light(null); throw err; });
   }
 
+  /* `named`: as the line says what each letter stands for ("Here, l is the
+     length and b is the breadth."), the sides' letters it names pop on the
+     card -- each entry the words it is heard at and the labels (by side) */
   var KINDS = [
-    { pts: S.rect(40, 36, 170, 100), labels: ['l', 'b', 'l', 'b'], title: 'lblRectangle', eq: 'fRect', say: 'b4Rect' },
-    { pts: S.rect(65, 26, 120, 120), labels: ['a', 'a', 'a', 'a'], title: 'lblSquare', eq: 'fSquare', say: 'b4Square' },
-    { pts: [{ x: 125, y: 30 }, { x: 215, y: 140 }, { x: 35, y: 140 }], labels: ['b', 'c', 'a'], title: 'lblTriangle', eq: 'fTriangle', say: 'b4Tri' }
+    { pts: S.rect(40, 36, 170, 100), labels: ['l', 'b', 'l', 'b'], title: 'lblRectangle', eq: 'fRect', say: 'b4Rect',
+      named: [{ at: 'l is the length', sides: [0, 2] }, { at: 'b is the breadth', sides: [1, 3] }] },
+    { pts: S.rect(65, 26, 120, 120), labels: ['a', 'a', 'a', 'a'], title: 'lblSquare', eq: 'fSquare', say: 'b4Square',
+      named: [{ at: 'a is the side length', sides: [0, 1, 2, 3] }] },
+    { pts: [{ x: 125, y: 30 }, { x: 215, y: 140 }, { x: 35, y: 140 }], labels: ['b', 'c', 'a'], title: 'lblTriangle', eq: 'fTriangle', say: 'b4Tri',
+      named: [{ at: 'a, b and c', sides: [2] }, { at: ' b and c', sides: [0] }, { at: 'c are', sides: [1] }] }
   ];
+  /* A letter on a card's shape popped as it is named: up and back, twice,
+     about its own middle. Transform only. */
+  function popLetters(els) {
+    var list = [].concat(els).filter(Boolean);
+    var tl = M.timeline({ willChange: list, willChangeValue: 'transform',
+                          revert: function () { M.set(list, { clearProps: 'transform' }); } });
+    for (var k = 0; k < 2; k++) {
+      tl.to(list, { scale: 1.45, transformOrigin: 'center center', duration: M.dur(0.2), ease: 'power2.out' })
+        .to(list, { scale: 1, transformOrigin: 'center center', duration: M.dur(0.32), ease: M.POP });
+    }
+    return tl;
+  }
+  /* Each letter popped as the line names it -- on the recording's clock
+     (K.voiceAt: its word timings, or the pace the line is given without). */
+  function nameLetters(c, t0) {
+    if (Flow.isFast() || !c.named) return Promise.resolve();
+    return Promise.all(c.named.map(function (n) {
+      var at = K.voiceAt(c.say, n.at);
+      if (!(at > 0)) return null;
+      return Flow.wait(t0 + at - performance.now()).then(function () {
+        return Flow.anim(popLetters(n.sides.map(function (i) { return c.shape.labels[i]; })));
+      });
+    }));
+  }
 
   /* The three formulas, one card at a time -- the rectangle, the square,
      the triangle: the card comes in, its name is set down at the top, its
      shape is drawn by the pen under it and its sides named; then its line
      is heard (the voice only): as "A rectangle has two lengths and two
-     breadths." is said a light runs once round the boundary, and as "So,
+     breadths." is said a light runs once round the boundary; as "Here, l is
+     the length and b is the breadth." is said each letter pops as it is
+     named; and as "So,
      its perimeter is 2 × (l + b)." begins its rule is written on one line
      under the shape -- "Perimeter: 2 × (l + b)" -- and then read along with
      the voice: "Perimeter:" lights up on "perimeter", "2" on "two", "×" on
@@ -291,7 +325,7 @@
       var eq = h('span', 'card__eq', row);
       var marks = writeMarks(eq, T(c.eq));
       M.set([t, lbl, eq], { opacity: 0 });
-      return { el: card, shape: mini.shape, title: t, sub: lbl, row: eq, marks: marks, say: c.say };
+      return { el: card, shape: mini.shape, title: t, sub: lbl, row: eq, marks: marks, say: c.say, named: c.named };
     });
     function build(c) {
       return Flow.anim(Beats.cardIn(c.el))
@@ -306,7 +340,8 @@
             Flow.wait(K.voiceAt(c.say, RULE_AT)).then(function () {
               return Flow.anim(Beats.rowIn(c.sub)).then(function () { return Flow.anim(Beats.ruleIn(c.row)); });
             }),
-            readAlong(c, t0)
+            readAlong(c, t0),
+            nameLetters(c, t0)
           ]);
         })
         .then(function () { return Flow.wait(SHORT); });

@@ -1,16 +1,20 @@
 /* ==========================================================================
  * s1-warmup.js -- the warm-up: perimeter or area?
  * --------------------------------------------------------------------------
- * Six shapes, one at a time, each on an ice card in the same colour code
- * (a yellow boundary, a light blue inside) with either its boundary lit (the
- * yellow drawn thick) or its inside lit (a stronger solid blue, blinking); the
- * learner swipes the card
- * left (Perimeter) or right (Area). The two side panels stay for the whole
- * sorting and keep every card sorted into them. Each page turns by itself
- * once its shape is sorted, and the next shape comes in. After the last one
- * the panels go and a square, a triangle and a rectangle come back on their
- * own, their boundaries running yellow while the bird says what the
- * perimeter is; only then does Next appear.
+ * The two side panels come in first. Then six shapes, one at a time, each
+ * drawn by the pen as a plain navy boundary round a blank inside; then
+ * either its boundary is lit (a yellow line run round it, not much thicker
+ * than the navy) or its inside (a solid blue, blinking), and only then is
+ * the question asked ("What is highlighted: perimeter or area? Swipe the
+ * shape."). The learner swipes the card left (Perimeter) or right (Area);
+ * the hand shows the swipe for a few seconds at the start, then goes. The
+ * panels stay for the whole sorting and keep every card sorted into them.
+ * Each page turns by itself once its shape is sorted, and the next shape
+ * comes in. After the last one the two panels close in towards each other;
+ * then they go, the header is cleared, and a square, a triangle and a
+ * rectangle come back on their own, navy and blank, their boundaries drawn
+ * in yellow on the voice's clock -- from "distance around" to "perimeter" --
+ * as the bird says what the perimeter is; only then does Next appear.
  * ========================================================================== */
 (function (global) {
   'use strict';
@@ -20,6 +24,11 @@
   var K = Pages.kit;
   var BEAT = K.BEAT, SHORT = K.SHORT;
   var NUDGE_AFTER = 2400;
+  /* ms the hand shows the swipe before it goes by itself: one full sway,
+     left and right (W.handSway) */
+  var HAND_FOR = 4400;
+  /* figure units each panel slides in towards the middle once all six are sorted */
+  var CLOSE_IN = 120;
 
   var SQUARE = S.rect(425, 112, 150, 150);
   var RECT = S.rect(400, 122, 200, 130);
@@ -27,14 +36,15 @@
 
   /* a right sort is answered "Correct!" alone; a wrong one is told why,
      and as its line names the lit part (`at`) the shape pops, so what is
-     heard and what moves on the card go together */
+     heard and what moves on the card go together. Every lit boundary is
+     answered with the one line ("Only the boundary is highlighted."). */
   var ITEMS = [
     { pts: SQUARE, hi: 'perim', answer: 'lblPerimeter', wrong: 'w1Wrong1', at: 'boundary' },
-    { pts: TRI,    hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong2', at: 'whole region' },
-    { pts: RECT,   hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong3', at: 'whole region' },
-    { pts: TRI,    hi: 'perim', answer: 'lblPerimeter', wrong: 'w1Wrong4', at: '3 sides' },
-    { pts: SQUARE, hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong5', at: 'inside' },
-    { pts: RECT,   hi: 'perim', answer: 'lblPerimeter', wrong: 'w1Wrong6', at: 'boundary' }
+    { pts: TRI,    hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong2', at: 'space covered' },
+    { pts: RECT,   hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong3', at: 'space covered' },
+    { pts: TRI,    hi: 'perim', answer: 'lblPerimeter', wrong: 'w1Wrong1', at: 'boundary' },
+    { pts: SQUARE, hi: 'area',  answer: 'lblArea',      wrong: 'w1Wrong5', at: 'space covered' },
+    { pts: RECT,   hi: 'perim', answer: 'lblPerimeter', wrong: 'w1Wrong1', at: 'boundary' }
   ];
   /* the recap after the sorting: a square, a triangle and a rectangle in a
      row across the board */
@@ -84,42 +94,57 @@
   function playItem(it, i) {
     var mid = middleOf(it.pts);
     var card = K.buildCard(group, mid.x, mid.y);
-    /* every card wears the same colour code -- a yellow boundary round a
-       light blue inside -- so only the highlight tells the two apart: the
-       yellow boundary drawn thick, or the inside a stronger solid blue */
+    /* every card is drawn alike -- a navy boundary round a blank inside --
+       so only the highlight tells the two apart: a yellow line run round
+       the boundary, or the inside filled a solid blue */
     var shape = S.build(card.g, it.pts, { perim: it.hi === 'perim', area: it.hi === 'area',
                                           cls: 'shape--area' });
     var last = i === ITEMS.length - 1;
     var answered = false, stopHand = null;
+    function unhand() { if (stopHand) { stopHand(); stopHand = null; } }
+    /* the hint sways the card both ways (it never points at the answer),
+       after `delay` ms, and goes by itself after one sway */
+    function nudge(delay) {
+      var left = zones.filter(function (z) { return z.side === 'left'; })[0];
+      var right = zones.filter(function (z) { return z.side === 'right'; })[0];
+      K.quiet(Flow.wait(delay).then(function () {
+        if (answered || !left || !right) return null;
+        stopHand = W.handSway(function () { return centreOf(card.face); },
+                              function () { return centreOf(left.body); },
+                              function () { return centreOf(right.body); }, 60);
+        var mine = stopHand;
+        return Flow.wait(HAND_FOR).then(function () { if (stopHand === mine) unhand(); });
+      }));
+    }
 
-    /* every card after the first: the question is back in the header as
-       the card comes in -- written and said again, its recording under it --
-       so the last card's "Correct!" is not left standing over the new one */
-    if (i > 0) K.quiet(K.speak(K.keyed('w1Ask')));
+    /* every card after the first: the last card's "Correct!" goes as the
+       new card comes in, so it is not left standing over it; the question
+       is asked again once the new card is lit */
+    if (i > 0 && K.birdOnHeader()) K.quiet(K.lineAway());
     return Flow.anim(Beats.swipeIn(card))
-      /* the light blue inside is poured in with the outline; then the golden
-         stroke runs round a lit boundary, or the dark blue is poured into a
-         lit inside and left blinking */
-      .then(function () { return Flow.anim(Beats.drawShape(shape, { time: 0.9 })); })
+      /* the pen draws the navy boundary, the inside left blank */
+      .then(function () { return Flow.anim(Beats.drawShape(shape, { time: 0.9, fill: false })); })
       .then(function () { return Flow.wait(SHORT); })
+      /* then the highlight: the yellow line runs round a lit boundary, or the
+         blue is poured into a lit inside and left blinking */
       .then(function () {
         return Flow.anim(it.hi === 'perim' ? Beats.perimOn(shape, 1.0) : Beats.areaOn(shape, 0.8));
       })
       .then(function () { return Flow.wait(SHORT); })
-      /* the instruction, once */
-      .then(function () { return i === 0 ? K.say('w1Ask') : null; })
+      /* then the question, on every card: the first waits for it to be said
+         (the hand comes in on its heels); later ones may be swiped while it
+         is still being said */
       .then(function () {
-        /* the hint sways the card both ways: it never points at the answer */
-        var left = zones.filter(function (z) { return z.side === 'left'; })[0];
-        var right = zones.filter(function (z) { return z.side === 'right'; })[0];
-        K.quiet(Flow.wait(NUDGE_AFTER).then(function () {
-          if (answered) return;
-          stopHand = W.handSway(function () { return centreOf(card.face); },
-                                function () { return centreOf(left.body); },
-                                function () { return centreOf(right.body); }, 60);
-        }));
+        if (i === 0) return K.say('w1Ask');
+        K.quiet(K.say('w1Ask'));
+        return null;
+      })
+      .then(function () {
+        /* the hand shows the swipe at the start, then goes; on a later card
+           only if the learner waits */
+        nudge(i === 0 ? 0 : NUDGE_AFTER);
         return K.armSwipe(card, zones, it.answer, {
-          onTouch: function () { if (stopHand) { stopHand(); stopHand = null; } },
+          onTouch: unhand,
           onWrong: function () {
             K.onPhrase(it.wrong, it.at, function () { if (!answered) return Flow.anim(flash(shape)); });
             /* told why; then the question is back in the header */
@@ -129,10 +154,10 @@
       })
       .then(function () {
         answered = true;
-        if (stopHand) { stopHand(); stopHand = null; }
-        /* landed in its panel: the golden boundary or the blinking dark
-           inside fades out, leaving the plain light blue shape -- every
-           sorted card looks alike, nothing is lit once it is sorted */
+        unhand();
+        /* landed in its panel: the yellow boundary or the blinking blue
+           inside fades out, leaving the plain navy outline -- every sorted
+           card looks alike, nothing is lit once it is sorted */
         K.quiet(Flow.anim(Beats.highlightOff(shape)));
         return Flow.wait(Beats.ringing());
       })
@@ -140,7 +165,9 @@
       .then(function () {
         if (!last) return null;
         K.celebrate();
-        return Flow.wait(Beats.ringing()).then(function () { return K.say('w1Done', 'happy'); });
+        return Flow.wait(Beats.ringing()).then(function () { return K.say('w1Done', 'happy'); })
+          /* all sorted: the two panels close in towards each other */
+          .then(function () { return Flow.anim(Beats.zonesClose(zones, CLOSE_IN)); });
       })
       .then(function () { return Flow.wait(SHORT); })
       /* no Next between shapes, nor after the last: the page turns itself
@@ -149,37 +176,50 @@
       .then(function () { return K.autoTurn(BEAT); });
   }
 
-  /* The sorting done: the panels and the sorted cards go, and the three
-     shapes come back on their own, drawn by the pen and filled (none is
-     left hollow); then their boundaries
-     run yellow, one after another, while the bird says what the perimeter
+  /* The sorting done: the panels and the sorted cards go, and so does the
+     line in the header ("You sorted all 6 shapes." is not left over the
+     recap). The three shapes come back on their own, drawn by the pen as
+     the cards were -- a navy boundary, a blank inside; then, as the bird
+     says "The distance around a closed figure is its perimeter.", their
+     boundaries are drawn in yellow, all three together, the pen setting off
+     as "distance around" is heard and closing each boundary as "perimeter"
      is. The board is left so for the next section's wipe. */
   function recap() {
     var shapes = [];
-    return Flow.anim(Beats.zonesOut(zones))
+    return Promise.all([Flow.anim(Beats.zonesOut(zones)), K.birdOnHeader() ? K.lineAway() : null])
       .then(function () {
         zones.forEach(function (z) {
           z.kept.forEach(function (c) { if (c.g.parentNode) c.g.parentNode.removeChild(c.g); });
           if (z.g.parentNode) z.g.parentNode.removeChild(z.g);
         });
         zones = [];
-        shapes = RECAP.map(function (pts) { return S.build(group, pts, { perim: true }); });
+        shapes = RECAP.map(function (pts) { return S.build(group, pts, { perim: true, cls: 'shape--area' }); });
         return Promise.all(shapes.map(function (s, i) {
-          return Flow.wait(i * 260).then(function () { return Flow.anim(Beats.drawShape(s, { time: 0.8 })); });
+          return Flow.wait(i * 260).then(function () { return Flow.anim(Beats.drawShape(s, { time: 0.8, fill: false })); });
         }));
       })
       .then(function () { return Flow.wait(SHORT); })
       .then(function () {
-        /* the boundaries run as "distance around" is heard */
+        /* the boundaries drawn as "distance around ... perimeter" is heard */
+        var secs = traceSecs('w1Define', 'distance around', 'perimeter');
         var lit = K.onPhrase('w1Define', 'distance around', function () {
-          return Promise.all(shapes.map(function (s, i) {
-            return Flow.wait(i * 420).then(function () { return Flow.anim(Beats.perimOn(s, 1.1)); });
-          }));
+          return Promise.all(shapes.map(function (s) { return Flow.anim(Beats.perimOn(s, secs)); }));
         });
         return Promise.all([K.say('w1Define'), lit]);
       })
       .then(function () { return Flow.wait(BEAT); })
       .then(function () { return K.handOver(); });
+  }
+
+  /* Seconds from one phrase of a line to another, as its recording says
+     them (or as the line is written, without word timings), so a drawing
+     set off on the first is finished as the second is heard. */
+  var TRACE_MIN = 1.0, TRACE_MAX = 2.6, TRACE_PLAIN = 1.6;
+  function traceSecs(key, from, to) {
+    var span = (K.voiceAt(key, to) - K.voiceAt(key, from)) / 1000;
+    var I = global.I18n;
+    if (!(I && I.cues && I.cues(key)) || !(span > 0)) span = TRACE_PLAIN;
+    return Math.max(TRACE_MIN, Math.min(TRACE_MAX, span));
   }
 
   function sceneSort() {

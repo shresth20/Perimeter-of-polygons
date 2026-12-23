@@ -229,6 +229,11 @@
     S.build(svg, pts, { inks: [k], tint: k });
     return svg;
   }
+  /* The rows are laid out up front (so nothing moves as they come) but
+     hidden, and each comes in as the line gets to it: "3 sides give 3a, 4
+     sides give 4a and 5 sides give 5a." -- the triangle's row as "3 sides" is
+     heard, the square's at "4 sides", the pentagon's at "5 sides". */
+  var ROW_AT = ['3 sides', '4 sides', '5 sides'];
   function pagePattern() {
     var table = h('div', 'ptable', dom.layer);
     layerNodes.push(table);
@@ -245,11 +250,21 @@
       var e = h('span', 'ptable__eq', card); global.MathText.write(e, T(r.eq));
       return card;
     });
+    M.set(rows, { opacity: 0 });
+    var shown = rows.map(function () { return false; });
+    function rowIn(k) {
+      if (shown[k]) return null;
+      shown[k] = true;
+      return Flow.anim(Beats.cardIn(rows[k]));
+    }
     return K.birdAway()
       .then(function () { return Flow.anim(K.collapseHeader(true)); })
-      .then(function () { return Flow.anim(Beats.cardsIn(rows, 0.3)); })
-      .then(function () { return Flow.wait(LOOK); })
-      .then(function () { return K.speakBySentence('r4Say'); })
+      .then(function () {
+        ROW_AT.forEach(function (at, k) { K.onPhrase('r4Say', at, function () { return rowIn(k); }); });
+        return K.speakBySentence('r4Say');
+      })
+      /* should a row's words never be reached (the line cut short), it is in by now */
+      .then(function () { return Promise.all(rows.map(function (r, k) { return rowIn(k); })); })
       .then(function () { return K.handOver(); });
   }
 
@@ -285,8 +300,10 @@
         K.chips(chips);
         return Flow.anim(Beats.trayIn(dom.tray, chips));
       })
-      .then(function () { return K.say('r5Ask'); })
+      /* what they are ("All these polygons are regular. Each side is a."),
+         then what to do -- which is left standing in the header */
       .then(function () { return K.speakBySentence('r5Say'); })
+      .then(function () { return K.say('r5Ask'); })
       .then(function () {
         var guide = null, touched = false;
         K.quiet(Flow.wait(NUDGE_AFTER).then(function () { if (!touched) guide = K.dragGuide(boxes[0].rect); }));
@@ -308,52 +325,36 @@
         }).then(function () { if (guide) guide(); });
       })
       .then(function () { return Flow.anim(Beats.trayOut(dom.tray, K.chips())); })
+      /* "Well done!", then the rule written in the header ("Perimeter =
+         number of sides × length of one side"): as "number of sides" is
+         heard every polygon's sides breathe, and as "length of one side" is
+         heard every "a" pops */
       .then(function () {
         K.celebrate();
-        /* "6 sides give 6a, 7 sides give 7a and 8 sides give 8a.": each
-           polygon is lit as its sides are said, and its perimeter as that is;
-           all goes out as the rule ("Perimeter = ...", the line's last
-           sentence, said in the header) begins */
-        DRAG.forEach(function (f, i) {
-          K.onPhrase('r5Done2', f.n + ' sides', function () { spot(shapes, boxes, i, 'shape'); });
-          K.onPhrase('r5Done2', T(f.opt), function () { spot(shapes, boxes, i, 'box'); });
-        });
-        var rule = ruleStart('r5Done2');
-        if (rule) K.onPhrase('r5Done2', rule, function () { spot(shapes, boxes, -1); });
-        return Flow.wait(Beats.ringing())
-          .then(function () { return K.speakBySentence('r5Done2', 'happy'); })
-          .then(function () { spot(shapes, boxes, -1); });
+        return Flow.wait(Beats.ringing()).then(function () { return K.say('r5Done2', 'happy'); });
+      })
+      .then(function () { return Flow.wait(SHORT); })
+      .then(function () {
+        var sides = shapes.reduce(function (a, s) { return a.concat(s.sides); }, []);
+        var letters = shapes.reduce(function (a, s) { return a.concat(s.labels); }, []);
+        K.onPhrase('r5Rule', RULE_SIDES, function () { return Flow.anim(Beats.partPulse(sides, 1)); });
+        K.onPhrase('r5Rule', RULE_LENGTH, function () { return Flow.anim(popLetters(letters)); });
+        return K.say('r5Rule');
       })
       .then(function () { return K.handOver(); });
   }
 
-  /* One of the three lit while it is said: its sides breathe in its ink
-     ('shape'), or its perimeter's box glows gold and pops ('box'). Whatever
-     was lit before goes out first; -1 puts everything out. */
-  function spot(shapes, boxes, i, what) {
-    boxes.forEach(function (b, k) { if (k !== i || what !== 'box') b.g.classList.remove('is-spot'); });
-    if (i < 0) return;
-    if (what === 'shape') {
-      if (shapes[i]) K.quiet(Flow.anim(Beats.partPulse(shapes[i].sides, 1)));
-      return;
-    }
-    var b = boxes[i];
-    if (!b) return;
-    b.g.classList.add('is-spot');
-    var c = b.centre;
-    var tl = M.timeline({ willChange: b.g, willChangeValue: 'transform',
-                          revert: function () { M.set(b.g, { clearProps: 'transform' }); } });
-    tl.to(b.g, { scale: 1.12, svgOrigin: c.x + ' ' + c.y, duration: M.dur(0.2), ease: 'power2.out' })
-      .to(b.g, { scale: 1, svgOrigin: c.x + ' ' + c.y, duration: M.dur(0.4), ease: M.POP });
-    K.quiet(Flow.anim(tl));
-  }
-
-  /* The first two words of a line's last sentence (the rule, in r5Done2),
-     read from the line itself so it holds in any language. */
-  function ruleStart(key) {
-    var parts = String(T(key)).match(/[^.!?]+[.!?]*/g);
-    if (!parts || parts.length < 2) return null;
-    return parts[parts.length - 1].trim().split(/\s+/).slice(0, 2).join(' ');
+  /* the words of the rule (r5Rule) its two parts are shown at */
+  var RULE_SIDES = 'number of sides', RULE_LENGTH = 'length of one side';
+  /* Letters on the polygons popped together: up and back about their own
+     middles. Transform only. */
+  function popLetters(els) {
+    var list = [].concat(els).filter(Boolean);
+    var tl = M.timeline({ willChange: list, willChangeValue: 'transform',
+                          revert: function () { M.set(list, { clearProps: 'transform' }); } });
+    tl.to(list, { scale: 1.35, transformOrigin: 'center center', duration: M.dur(0.22), ease: 'power2.out', stagger: M.gap(0.02) })
+      .to(list, { scale: 1, transformOrigin: 'center center', duration: M.dur(0.36), ease: M.POP, stagger: M.gap(0.02) });
+    return tl;
   }
 
   function sceneRegular() {

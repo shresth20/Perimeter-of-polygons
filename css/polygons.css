@@ -40,10 +40,22 @@
 /* A side the learner has tapped (s4-regular.js) changes colour: the
    perimeter's yellow, eased in by the stroke transition above. */
 .shape__side.is-tapped { stroke: var(--perim-glow); }
-/* The polygons drawn alike, in one black line (section 4: names, regular or
+/* The polygons drawn alike, in one navy line (section 4: names, regular or
    irregular), so no colour gives an answer away. */
 .shape--black { --shape-line: var(--shape-black); }
-/* Equal sides marked (shapes.js ticks): short black strokes across them,
+/* A figure's sides counted on it (s3-polygons.js, a wrong name): a small
+   numbered disc beside each side, in the figure's own ink on snow. */
+.side-count { pointer-events: none; }
+.side-count__badge circle {
+  fill: var(--snow);
+  stroke: var(--tint, var(--ink));
+  stroke-width: 3;
+}
+.side-count__num {
+  fill: var(--tint, var(--ink));
+  font-size: 19px;
+}
+/* Equal sides marked (shapes.js ticks): short navy strokes across them,
    hidden until a beat shows them. */
 .shape__tick {
   fill: none;
@@ -137,15 +149,19 @@
   fill: var(--area-lit);
   opacity: 0;
 }
-/* The warm-up cards (s1-warmup.js, .shape--area): ONE colour code on all
-   six, whatever is asked -- the boundary yellow, the inside light blue.
-   The highlight only says which part is meant, in solid colour with crisp
-   edges (no blur, no halo): asked about the perimeter, the yellow boundary
-   is drawn thick and breathes; asked about the area, the inside fills a
-   stronger solid blue and blinks, while the boundary stays a plain line. */
-.shape--area .shape__side { stroke: var(--perim-glow); }
-.shape--area .shape__fill { fill: var(--area-wash); }
-.shape--area .shape__perim { stroke-width: 14; }
+/* The warm-up cards (s1-warmup.js, .shape--area): ONE look on all six,
+   whatever is asked -- a navy boundary round a blank inside. The
+   highlight only says which part is meant, in solid colour with crisp
+   edges (no blur, no halo): asked about the perimeter, a yellow line is run
+   round the boundary, just thick enough to cover the navy, and breathes;
+   asked about the area, the inside fills a solid blue and blinks, while
+   the boundary stays a plain navy line. */
+.shape--area .shape__side { stroke: var(--warm-line); }
+.shape--area .shape__fill { fill: none; }
+.shape--area .shape__perim { stroke-width: 8; }
+/* ...held steady: breathing would let the navy line under it show through
+   and dull the yellow */
+.shape--area .shape__perim.is-pulsing { animation: none; }
 
 /* The light that walks the boundary: a crisp golden band (no blur), a white core and the
    trail it leaves (see Beats.walk). One dash per layer, placed by the beat. */

@@ -529,6 +529,22 @@
     tl.to(all, { opacity: 0, duration: M.dur(0.3), ease: 'power2.in' });
     return tl;
   }
+  /* The sorting over: the two panels slide in towards each other by `by`
+     figure units, each carrying the cards kept on its shelf with it (a kept
+     card is a sibling of its panel, already moved and shrunk onto the
+     shelf, so it is moved on by the same amount). Transform only. */
+  function zonesClose(zones, by) {
+    var all = [];
+    zones.forEach(function (z) { all.push(z.g); z.kept.forEach(function (c) { all.push(c.g); }); });
+    var tl = M.timeline({ willChange: all, willChangeValue: 'transform' });
+    zones.forEach(function (z) {
+      var dx = (z.side === 'right' ? -1 : 1) * (by || 0);
+      var els = [z.g].concat(z.kept.map(function (c) { return c.g; }));
+      tl.to(els, { x: '+=' + dx, duration: M.dur(0.7), ease: 'power2.inOut' }, 0);
+    });
+    tl.call(pop, null, M.gap(0.62));
+    return tl;
+  }
   function zoneLean(z, on) {
     return M.to(z.g, { scale: on ? 1.05 : 1, svgOrigin: zoneOrigin(z), duration: M.dur(on ? 0.16 : 0.2),
                        ease: on ? 'power2.out' : 'power2.inOut', overwrite: 'auto' });
@@ -1093,7 +1109,7 @@
     ticksIn: ticksIn, ticksOut: ticksOut,
     perimOn: perimOn, areaOn: areaOn, highlightOff: highlightOff,
     walk: walk, morphShape: morphShape, moveGroup: moveGroup, slideGroup: slideGroup, pushSide: pushSide,
-    zonesIn: zonesIn, zonesOut: zonesOut, zoneLean: zoneLean, zoneRight: zoneRight, zoneWrong: zoneWrong,
+    zonesIn: zonesIn, zonesOut: zonesOut, zonesClose: zonesClose, zoneLean: zoneLean, zoneRight: zoneRight, zoneWrong: zoneWrong,
     swipeIn: swipeIn, swipeHome: swipeHome, swipeInto: swipeInto, swipeWrong: swipeWrong, swipeNudge: swipeNudge,
     boxIn: boxIn, boxRight: boxRight, boxWrong: boxWrong,
     trayIn: trayIn, trayOut: trayOut, choiceRight: choiceRight, choiceWrong: choiceWrong,

@@ -219,8 +219,10 @@
         return Flow.anim(Beats.drawShape(shape, { time: 1.4 }));
       })
       .then(function () { return Flow.anim(Beats.labelsIn(shape.labels, 0.1)); })
-      /* its name over it, what it is under it */
-      .then(function () { return Flow.anim(Beats.labelsIn([title, facts], 0.2)); })
+      /* its name over it; the line under it is kept, unseen, until the
+         shape turns irregular ("7 sides, not all equal") -- the regular
+         heptagon's own facts are not written on the board */
+      .then(function () { return Flow.anim(Beats.labelsIn([title], 0.2)); })
       /* the bird up on the right */
       .then(function () { return K.perchUp(); })
       .then(function () { return Flow.wait(SHORT); })

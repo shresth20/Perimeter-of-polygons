@@ -4,11 +4,11 @@
  * Played after "The end" (pages.js: afterEnd), whose last line leads in to
  * it ("Now, let's check what you have learnt."): four perimeter questions,
  * two on polygons whose sides are all equal and two on polygons whose sides
- * are not -- for each kind, one convex and one concave:
- *   1. a regular hexagon, 5 cm a side            (equal sides, convex)
- *   2. a star, all 10 sides 4 cm                  (equal sides, concave)
- *   3. an irregular pentagon, 6, 4, 5, 3 and 7 cm (unequal sides, convex)
- *   4. an L-shape, 3, 3, 4, 3, 7 and 6 cm          (unequal sides, concave)
+ * are not, every one a single polygon (no shape made of two):
+ *   1. a regular hexagon, 5 cm a side             (equal sides, convex)
+ *   2. a star, all 10 sides 4 cm                   (equal sides, concave)
+ *   3. an irregular pentagon, 6, 4, 5, 3 and 7 cm  (unequal sides)
+ *   4. an irregular hexagon, 5, 3, 4, 6, 3 and 5 cm (unequal sides)
  * A star's sides are all equal but its angles are not, so it is NOT called
  * regular (the lesson's own definition, o2Regular): its question says its
  * sides are equal, and that is all the multiplying needs.
@@ -87,7 +87,7 @@
      drawn (the words load after this file); unequal: `sum`, each side's
      length in order. */
   var IRR_PENT = [6, 4, 5, 3, 7];
-  var L_SHAPE = [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 7, y: 3 }, { x: 7, y: 6 }, { x: 0, y: 6 }];
+  var IRR_HEX = [5, 3, 4, 6, 3, 5];
   /* what each side says: its length; with `only`, ten equal sides would
      crowd, so just that one side says it and the ticks tell the rest */
   function sideLabels(q) {
@@ -109,10 +109,10 @@
       ask: 'c3Ask', opts: [25, 30, 18], right: 0,
       wrong: { 30: { key: 'c3Wrong30', at: 'Add all' }, 18: { key: 'c3Wrong18', at: 'Add all' } },
       told: 'c3Right', toldAt: '6 + 4', reveal: 'c3Reveal', revealAt: 'Add all' },
-    { pts: fit(L_SHAPE, MID_X, MID_Y, 266, 228), sum: [3, 3, 4, 3, 7, 6], total: 26,
-      ask: 'c4Ask', opts: [42, 23, 26], right: 2,
-      wrong: { 42: { key: 'c4Wrong42', at: 'Add all' }, 23: { key: 'c4Wrong23', at: 'This shape has' } },
-      told: 'c4Right', toldAt: '3 + 3', reveal: 'c4Reveal', revealAt: 'Add all' }
+    { pts: fit(cyclic(IRR_HEX), MID_X, MID_Y, 290, 236), sum: IRR_HEX, total: 26,
+      ask: 'c4Ask', opts: [30, 23, 26], right: 2,
+      wrong: { 30: { key: 'c4Wrong30', at: 'Add all' }, 23: { key: 'c4Wrong23', at: 'This shape has' } },
+      told: 'c4Right', toldAt: '5 + 3', reveal: 'c4Reveal', revealAt: 'Add all' }
   ];
   /* a wrong answer with no line of its own: the general one */
   var NOT_QUITE = { key: 'bNotQuite', at: 'all the sides' };

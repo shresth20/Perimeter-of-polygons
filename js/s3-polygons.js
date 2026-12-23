@@ -84,6 +84,48 @@
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
+  /* ---- a figure's sides counted, on a wrong name ---------------------------
+     "Look again! This figure has 5 sides, not 6.": as "has" is heard, the
+     figure's sides are counted on it -- each side swells in turn and a
+     numbered disc pops beside it, 1, 2, 3 ... -- so the learner sees the 5
+     the line says. The discs are held a moment, then go and the sides
+     settle. A second wrong name on the same figure starts the count afresh. */
+  var COUNT_OFF = 30, COUNT_R = 15, COUNT_EACH = 0.3, COUNT_HOLD = 1.3;
+  function countSides(shape) {
+    if (shape.uncount) shape.uncount();
+    var host = S.el('g', { 'class': 'side-count', 'aria-hidden': 'true' });
+    shape.g.appendChild(host);
+    var badges = shape.pts.map(function (p, i) {
+      var m = shape.mid(i), n = S.outward(shape.pts, i);
+      var x = S.round2(m.x + n.x * COUNT_OFF), y = S.round2(m.y + n.y * COUNT_OFF);
+      var b = S.el('g', { 'class': 'side-count__badge' });
+      b.appendChild(S.el('circle', { cx: x, cy: y, r: COUNT_R }));
+      var t = S.el('text', { 'class': 'figure-label side-count__num', x: x, y: y + 1,
+                             'text-anchor': 'middle', 'dominant-baseline': 'middle' });
+      t.textContent = String(i + 1);
+      b.appendChild(t);
+      host.appendChild(b);
+      M.set(b, { opacity: 0, scale: 0.4, svgOrigin: x + ' ' + y });
+      return b;
+    });
+    function clear() {
+      if (shape.uncount === clear) shape.uncount = null;
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }
+    shape.uncount = clear;
+    var tl = M.timeline({ willChange: badges, willChangeValue: 'transform, opacity', revert: clear });
+    badges.forEach(function (b, i) {
+      var at = M.gap(i * COUNT_EACH);
+      tl.to(b, { opacity: 1, scale: 1, duration: M.dur(0.3), ease: 'back.out(2)' }, at);
+      tl.add(Beats.lightSide(shape, i), at);
+      tl.call(Beats.pop, null, at);
+    });
+    var end = M.gap((badges.length - 1) * COUNT_EACH + 0.3 + COUNT_HOLD);
+    tl.to(badges, { opacity: 0, duration: M.dur(0.3), ease: 'power2.in' }, end);
+    tl.add(Beats.unlightAll(shape), end);
+    return tl;
+  }
+
   /* ---- Scene 1: name the polygons ---------------------------------------- */
   function sceneNames() {
     var shapes = [], boxes = [];
@@ -119,8 +161,13 @@
           group: gNames,
           onTouch: function () { touched = true; if (guide) guide(); },
           onWrong: function (box, chip) {
+            var key = 'o1Wrong' + SIDES[box.name] + 'Not' + SIDES[chip.dataset.name];
+            /* as the line says how many sides the figure has, they are
+               counted on the figure itself */
+            var fig = shapes[boxes.indexOf(box)];
+            if (fig) K.onPhrase(key, 'has', function () { return Flow.anim(countSides(fig)); });
             /* told why; then the question is back in the header */
-            K.quiet(K.wrongThenAsk('o1Wrong' + SIDES[box.name] + 'Not' + SIDES[chip.dataset.name], 'o1Ask'));
+            K.quiet(K.wrongThenAsk(key, 'o1Ask'));
           },
           onRight: function (box, chip, placed) {
             K.burstAt(box.centre.x, box.centre.y);

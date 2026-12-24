@@ -269,12 +269,24 @@
   }
 
   /* ---- page 5: 6a, 7a, 8a --------------------------------------------------- */
-  var DRAG = [
-    { name: 'lblHexagon',  n: 6, cx: 200, opt: 'opt6a', wrong: 'r5WrongHex' },
-    { name: 'lblHeptagon', n: 7, cx: 500, opt: 'opt7a', wrong: 'r5WrongHept' },
-    { name: 'lblOctagon',  n: 8, cx: 800, opt: 'opt8a', wrong: 'r5WrongOct' }
+  var POLYS = [
+    { name: 'lblHexagon',  n: 6, opt: 'opt6a', wrong: 'r5WrongHex' },
+    { name: 'lblHeptagon', n: 7, opt: 'opt7a', wrong: 'r5WrongHept' },
+    { name: 'lblOctagon',  n: 8, opt: 'opt8a', wrong: 'r5WrongOct' }
   ];
+  var SLOTS = [200, 500, 800];  /* the three places, left to right */
+  /* The three polygons in a new order every time, never by their number of
+     sides (neither 6, 7, 8 nor 8, 7, 6), so counting along the row gives no
+     answer away: any order whose middle one is not the heptagon. */
+  var ORDERS = [[0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1]];
+  function mixedPolys() {
+    return ORDERS[Math.floor(Math.random() * ORDERS.length)].map(function (p, slot) {
+      var f = POLYS[p];
+      return { name: f.name, n: f.n, cx: SLOTS[slot], opt: f.opt, wrong: f.wrong };
+    });
+  }
   function pageDrag() {
+    var DRAG = mixedPolys();
     var shapes = [], boxes = [];
     return K.wipeBoard()
       .then(function () {

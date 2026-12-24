@@ -409,11 +409,9 @@
 .steps__tail { display: inline-grid; justify-items: start; }
 .steps__end { grid-area: 1 / 1; display: inline-block; white-space: pre; }
 .steps-fly { display: block; }
-/* A shape's name written over it on the figure, and what it is in one line
-   under it (section 7, s5-irregular.js): the name as a card title is set,
-   the facts in the working's soft ink. */
+/* A shape's name written over it on the figure (section 7,
+   s5-irregular.js), as a card title is set. */
 .shape-title { fill: var(--ice-ink); font-size: 32px; opacity: 0; }
-.shape-facts { fill: var(--ink-soft); font-size: 26px; opacity: 0; }
 /* the finished sum, laid out unseen: it gives the card its width only */
 .card__ghost {
   visibility: hidden;
@@ -447,6 +445,9 @@
 /* Regular vs irregular summary: no card fill, bigger shapes, text block left-aligned and centred in the card. */
 .grid--kinds .card { background: none; }
 .grid--kinds .card svg { max-height: 66%; }
+/* The formula cards' sides go gold at once as they are highlighted: eased, a
+   blue side would pass through grey on the way. */
+.grid--formulas .shape__side { transition: none; }
 .grid--kinds .card__text { text-align: left; }
 .grid--kinds .card .card__text .card__row { justify-content: flex-start; }
 .grid--kinds .card .card__title { font-size: clamp(20px, calc(var(--board-w) * .025), 40px); }

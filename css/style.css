@@ -575,11 +575,12 @@ body {
   transform: translateX(-50%);
 }
 .mascot {
+  position: relative;
   width: 100%;
   height: 100%;
-  background-repeat: no-repeat;
-  background-position: 0 0;
 }
+/* out of the flow: the canvas is sized FROM its box, and must never size it */
+.mascot__pic { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mascot[hidden] { display: none; }
 .mascot.is-away { opacity: 0; }
 .hopper {
@@ -587,8 +588,6 @@ body {
   display: none;
   z-index: var(--z-hero);
   pointer-events: none;
-  background-repeat: no-repeat;
-  background-position: 0 0;
 }
 .hopper.on { display: block; will-change: transform; }
 
@@ -603,11 +602,13 @@ body {
   --bub-tail-w: calc(var(--bub-u) * .76);
   --bub-tail-x: calc(var(--bub-u) * .78);
   --note-edge: var(--bubble-rim);
-  --bub-tip-x: 66%;
-  --bub-tip-y: 79%;
+  /* beside the pompom, close in to the hat: the pompom reaches 68.8% across
+     the cell in its widest pose, 69.7% as the bird dips between two poses,
+     and the box starts just past that */
+  --bub-tip-y: 76%;
 
   position: absolute;
-  left: calc(var(--bub-tip-x) - 4px - .815em);
+  left: 70%;
   bottom: calc(var(--bub-tip-y) + .725em - 8px);
   width: max-content;
   max-width: min(1200px, calc(100vw - 24px));
@@ -739,8 +740,8 @@ body {
 @property --perch-lip      { syntax: '<color>'; inherits: true; initial-value: #1F43AEA6; }
 @property --perch-shade    { syntax: '<color>'; inherits: true; initial-value: #3364D640; }
 
-/* Placed by the tail's tip, as every bubble is: on the head's outline just
-   above its right eyebrow, 66% across the cell and 21% down it. The box is
+/* Placed by the tail's tip, as every bubble is: just off the hat, beside
+   the pompom and clear of it: 73% across the cell and 19% down it. The box is
    set back from that point by where the tip falls inside it -- across, the
    rim, the tail's offset and the 2/44 of its width the tip sits in from its
    left edge; down, the tail's height (42/44 of its width) less the 8/44 it
@@ -760,10 +761,10 @@ body {
   --bubble-bg: var(--perch-face);
   --note-edge: var(--perch-rim-low);
 
-  --perch-tip-x: .66;
+  --perch-tip-x: .73;
   --perch-set-back: calc(var(--perch-border) + var(--perch-tail-left) + var(--perch-tail-w) * 2 / 44);
   --bub-tip-x: calc(var(--perch-tip-x) * 100%);
-  --bub-tip-y: 79%;
+  --bub-tip-y: 81%;
   left: calc(var(--bub-tip-x) - var(--perch-set-back));
   bottom: calc(var(--bub-tip-y) + var(--perch-tail-w) * 34 / 44);
   /* As wide as the pane allows: from the box's own left edge to
@@ -863,11 +864,20 @@ body {
   z-index: var(--z-welcome);
   overflow: hidden;
   container-type: size;
-  background:
-    var(--art-welcome) center / cover no-repeat,
-    linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-deep) 100%);
+  background: linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-deep) 100%);
 }
 .welcome[hidden] { display: none; }
+/* The picture, the snow and the title come up together once the picture, the
+   title and the fonts are decoded (js/loader.js: .is-ready) -- never piece by
+   piece, half drawn. */
+.welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--art-welcome) center / cover no-repeat;
+}
+.welcome::before, .welcome__flakes, .welcome__stage { opacity: 0; transition: opacity .4s ease-out; }
+.welcome.is-ready::before, .welcome.is-ready .welcome__flakes, .welcome.is-ready .welcome__stage { opacity: 1; }
 
 /* The snow: a canvas the size of the window. */
 .welcome__flakes {
@@ -914,6 +924,8 @@ body {
   height: auto;
   user-select: none;
   -webkit-user-select: none;
+}
+.welcome.is-ready .welcome__logo {
   animation:
     title-in .9s cubic-bezier(.34, 1.56, .64, 1) .1s backwards,
     title-float 4.4s ease-in-out 1s infinite;
@@ -981,6 +993,43 @@ body {
   background: linear-gradient(90deg, var(--gold-deep) 0%, var(--gold) 60%, #FFE98C 100%);
   transition: transform .3s cubic-bezier(.2, .8, .3, 1);
 }
+/* a file that would not load, after every retry: the reason, and Try again
+   (which loads the page afresh). The lesson does not start without it. */
+.loader__fail {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: .5em;
+  width: max-content;
+  max-width: 60cqw;
+  padding: .7em 1.1em;
+  border: 4px solid var(--bubble-rim);
+  border-radius: .7em;
+  background: var(--bubble-bg);
+  box-shadow: 0 10px 26px var(--shadow-soft);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: .62em;
+  line-height: 1.25;
+  text-align: center;
+}
+.loader__fail[hidden] { display: none; }
+.loader.is-failed .loader__body { visibility: hidden; }
+.loader__retry {
+  padding: .35em 1.2em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 4px 0 var(--gold-deep);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.loader__retry:active { transform: translateY(2px); }
+.loader__retry:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @keyframes loader-in {
   from { opacity: 0; transform: translateY(12px) scale(.96); }
   to   { opacity: 1; transform: none; }

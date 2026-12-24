@@ -96,7 +96,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wd.in { animation-duration: .01s; }
-  .welcome__logo { animation: none; }
+  .welcome.is-ready .welcome__logo { animation: none; }
   .start-btn { transition: none; }
   .start-btn.in .start-btn__body, .start-btn.in .start-btn__pool { animation: none; }
   .shape__side.is-pulsing, .shape__perim.is-pulsing, .shape__area.is-pulsing, .term.is-asking { animation: none; }

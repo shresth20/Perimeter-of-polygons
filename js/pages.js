@@ -1467,12 +1467,12 @@
   function sceneWelcome() {
     mascot.placeIn(dom.slotHero);
     mascot.state('waving');
-    return Flow.wait(SHORT)
-      .then(function () { return Flow.anim(global.Loader ? global.Loader.ready() : null); })
+    /* (everything has loaded: see runFrom) */
+    return Flow.wait(0)
       .then(function () {
         centreHero([keyed('p01Hey'), keyed('p02Warm')]);
         dom.startBtn.removeAttribute('hidden');
-        return Flow.frame();
+        return Flow.anim(Flow.frame());   /* through anim: a restart cancels it */
       })
       .then(function () {
         dom.startBtn.classList.add('in');
@@ -1753,8 +1753,18 @@
   }
 
   var started = false;
+  /* Nothing is played until everything it will need has loaded: asked for
+     sooner -- the lesson's own start, or a jump from the page bar -- the last
+     thing asked for is what plays once it has. */
+  var queued = null;
   function runFrom(index, wanted) {
     if (!dom) init();
+    if (global.Loader && !global.Loader.done()) {
+      var first = !queued;
+      queued = [index, wanted];
+      if (first) global.Loader.ready().then(function () { runFrom(queued[0], queued[1]); });
+      return Promise.resolve();
+    }
     started = true;
     index = Math.max(0, Math.min(SCENES.length - 1, index | 0));
     seek = Math.max(0, wanted | 0);

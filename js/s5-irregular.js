@@ -6,8 +6,7 @@
  * (4, 5, 3, 6, 4, 3, 5) and its perimeter is asked for, then walked.
  *   Laid out as the circle game's formula pane (pages.js: the perch): the
  * board split 50 / 50, the heptagon in the middle of the left half -- at
- * section 3's size, its name written over it and what it is in one line
- * under it -- and the bird up on the right the whole scene, every line in
+ * section 3's size, its name written over it -- and the bird up on the right the whole scene, every line in
  * its bubble, the answers and then the working under its feet.
  * ========================================================================== */
 (function (global) {
@@ -24,11 +23,11 @@
      4 cm each, so a cm is a seventh of its perimeter in figure units */
   var CX = 250, CY = 215, R = 110;
   var PX = 2 * R * Math.sin(Math.PI / 7) / 4;   /* figure units per cm */
-  /* the heptagon's name over it, its facts under it (figure units) -- where
-     they start; spread() moves all three to share out the height */
-  var TITLE_Y = 50, FACTS_Y = 400;
+  /* the heptagon's name over it (figure units) -- where it starts; spread()
+     moves the two to share out the height */
+  var TITLE_Y = 50;
   /* how far a dragged corner may go: inside the left half, clear of the
-     name over the shape and the line under it (set by spread()) */
+     name over the shape and the foot of the stage (set by spread()) */
   var DRAG_X = [40, 460], DRAG_Y = [86, 340];
   var CORNER_CLEAR = 40;        /* a corner's own label reaches about this far */
   var SPREAD_INSET = 0.05;      /* of the shown height, kept clear top and bottom */
@@ -70,8 +69,8 @@
     return NOT_QUITE;
   }
   function centreOf(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-  /* The heptagon's name over it and its facts in one line under it, written
-     on the figure in the shape's own group. */
+  /* The heptagon's name over it, written on the figure in the shape's own
+     group. */
   function caption(g, cls, y, key) {
     var t = S.el('text', { 'class': 'figure-label ' + cls, x: CX, y: y, 'text-anchor': 'middle' });
     t.textContent = T(key);
@@ -101,27 +100,25 @@
     return { y0: y0, y1: y1, h: y1 - y0 };
   }
   /* The left half, top to bottom -- the name, the heptagon with its
-     lengths, the line under it -- with the height left over shared out
-     round them evenly (space-around: a half share above the first and below
-     the last, a whole one between). The heptagon is moved by re-laying out
-     its points about a new centre; the corners may then be dragged only
-     between the name and the line under it. */
-  function spread(shape, title, facts) {
+     lengths -- with the height left over shared out round them evenly
+     (space-around: a half share above the first and below the last, a whole
+     one between). The heptagon is moved by re-laying out its points about a
+     new centre; the corners may then be dragged only between the name and
+     the foot of the stage. */
+  function spread(shape, title) {
     shape.set();                       /* its lengths, laid out in their real font */
     var band = shownBand();
-    var tb = boxOf([title]), fb = boxOf([facts]);
+    var tb = boxOf([title]);
     var sb = boxOf([shape.outline].concat(shape.labels));
-    var free = (band.bottom - band.top) - tb.h - sb.h - fb.h;
+    var free = (band.bottom - band.top) - tb.h - sb.h;
     if (!(free > 0) || !isFinite(free)) return;
-    var gap = free / 3;
+    var gap = free / 2;
     var titleTop = band.top + gap / 2;
     var shapeTop = titleTop + tb.h + gap;
-    var factsTop = shapeTop + sb.h + gap;
     title.setAttribute('y', S.round2(+title.getAttribute('y') + titleTop - tb.y0));
-    facts.setAttribute('y', S.round2(+facts.getAttribute('y') + factsTop - fb.y0));
     cy = S.round2(cy + shapeTop - sb.y0);
     shape.set(S.regular(7, CX, cy, R));
-    DRAG_Y = [titleTop + tb.h + CORNER_CLEAR, factsTop - CORNER_CLEAR];
+    DRAG_Y = [titleTop + tb.h + CORNER_CLEAR, band.bottom - CORNER_CLEAR];
   }
   /* ...and rewritten when the shape changes: out, the new words, back in. */
   function recaption(t, key) {
@@ -200,7 +197,7 @@
 
   function sceneIrregular() {
     var g = S.el('g');
-    var shape = null, title = null, facts = null, sum = null;
+    var shape = null, title = null, sum = null;
     var answered = false;
     return K.interlude(['i0Intro'])
       /* the header stays shut: the bird speaks from beside the shape */
@@ -214,14 +211,11 @@
           labels: function (i, len) { return cm(Math.max(1, Math.round(len / PX))); }
         });
         title = caption(g, 'shape-title', TITLE_Y, 'lblRegHept');
-        facts = caption(g, 'shape-facts', FACTS_Y, 'lblRegHeptFacts');
-        spread(shape, title, facts);
+        spread(shape, title);
         return Flow.anim(Beats.drawShape(shape, { time: 1.4 }));
       })
       .then(function () { return Flow.anim(Beats.labelsIn(shape.labels, 0.1)); })
-      /* its name over it; the line under it is kept, unseen, until the
-         shape turns irregular ("7 sides, not all equal") -- the regular
-         heptagon's own facts are not written on the board */
+      /* its name over it */
       .then(function () { return Flow.anim(Beats.labelsIn([title], 0.2)); })
       /* the bird up on the right */
       .then(function () { return K.perchUp(); })
@@ -246,8 +240,7 @@
         return Promise.all([
           Flow.anim(Beats.morphShape(shape, irregular(), 1.1)),
           Flow.anim(M.to(shape.vertices, { opacity: 0, duration: M.dur(0.4) })),
-          Flow.anim(recaption(title, 'lblIrrHept')),
-          Flow.anim(recaption(facts, 'lblIrrHeptFacts'))
+          Flow.anim(recaption(title, 'lblIrrHept'))
         ]);
       })
       .then(function () { return Flow.anim(Beats.partPulse(shape.sides, 2)); })

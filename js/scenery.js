@@ -31,7 +31,7 @@
 
   var LESSON_FPS = 30;          /* the lesson has its own motion; snow needs no more */
   var LESSON_DPR = 1.5;
-  var WELCOME_DPR = 2;
+  var WELCOME_DPR = 1.5;        /* soft dots: finer than this cannot be seen, only paid for */
   var LESSON_SNOW = 60;
   var WELCOME_SNOW = 140;
 

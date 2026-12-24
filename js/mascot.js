@@ -8,15 +8,19 @@
  * the first frame of `talking` and the bird does not shift a pixel. A GIF
  * could not do that, and could not be paused on a chosen frame either.
  *
- * So the player here is deliberately small: one element, a background image,
- * and a background-position written once per sprite frame.
+ * The bird is drawn on a small canvas, not shown as a CSS background. Before
+ * Start is offered every cell the game uses is cut out of its sheet and kept
+ * as a ready bitmap (load, below), so a change of pose is one drawImage of
+ * pixels already in memory. A CSS background pointed at another sheet has to
+ * wait for the browser to decode it -- up to 44MB -- and paints NOTHING until
+ * then: the bird blinked out for a frame as it changed pose. The canvas is
+ * kept at the size it is shown at, so the bird is as sharp centre stage as it
+ * is small on the board's header.
  *
- *   background-size:     cols*100%  rows*100%     (scales the whole sheet)
- *   background-position: col/(cols-1)  row/(rows-1)  as percentages
- *
- * Percentages rather than pixels, so the same maths works at any displayed
- * size -- the bird can be 260px tall centre stage and 90px tall in the board
- * header with no second code path.
+ * Two poses that were drawn apart (the confused one and the rest, say) are
+ * not dissolved into one another -- half-way through, that is two see-through
+ * birds, and reads as a flicker. The bird dips, and comes up out of the dip in
+ * the new pose (DIP_*, below).
  *
  * TIMING is read off a wall clock, exactly as the text reveal is: the frame
  * shown is the frame that SHOULD be showing at performance.now(), not the
@@ -27,7 +31,8 @@
  * The winter Swiftee (beanie, scarf) is drawn as a handful of frames per
  * move, so a clip can HOLD a cell for several ticks: its sequence (the 4th
  * entry below, one cell per tick at FPS) is what is stepped through. A clip
- * with no sequence plays its cells once each, in order.
+ * with no sequence plays its cells once each, in order. Cells a sequence
+ * leaves out (the art's own half-dissolved ones) are never even cut.
  *
  * The grid table below is printed by tools/build_mascot.py, which builds the
  * sheets from the art in assets/swiftee-assets/new spritesheets/. It is
@@ -50,19 +55,18 @@
     talk_start:      [ 1, 1, 1],
     talking:         [20, 2, 2, [2,2,2,1,0,0,1,2,2,1,1,0,1,2,2,2,1,0,0,0]],
     talk_stop:       [ 1, 1, 1],
-    wave_start:      [ 9, 3, 3],
+    wave_start:      [ 7, 3, 3, [2,3,4,5,6,7,8]],
     waving:          [ 9, 2, 2, [0,0,0,1,1,2,2,1,1]],
-    wave_stop:       [10, 4, 3],
+    wave_stop:       [ 8, 4, 3, [0,1,2,3,4,5,6,7]],
     happy_start:     [ 7, 3, 3],
     happy:           [ 9, 2, 2, [0,0,0,1,1,2,2,1,1]],
     happy_stop:      [ 7, 3, 3],
     /* the activity's three moods: a right answer, a wrong one, and the end */
-    celebrate_start: [ 7, 3, 3],
+    celebrate_start: [ 5, 3, 3, [2,3,4,5,6]],
     celebrating:     [ 8, 2, 2, [0,0,1,1,2,2,1,1]],
-    celebrate_stop:  [ 9, 3, 3],
-    confused_start:  [11, 4, 3],
-    confused:        [40, 7, 6],
-    confused_stop:   [11, 4, 3]
+    celebrate_stop:  [ 7, 3, 3, [2,3,4,5,6,7,8]],
+    /* no start or stop clip: theirs were dissolves; it is dipped into and out of */
+    confused:        [40, 7, 6]
   };
 
   /* The rig ships transitions, not just loops: play the start once, hold the
@@ -73,7 +77,7 @@
     talking: { start: 'talk_start',  loop: 'talking', stop: 'talk_stop'  },
     happy:   { start: 'happy_start', loop: 'happy',   stop: 'happy_stop' },
     celebrating: { start: 'celebrate_start', loop: 'celebrating', stop: 'celebrate_stop' },
-    confused:    { start: 'confused_start',  loop: 'confused',    stop: 'confused_stop'  },
+    confused:    { start: null,              loop: 'confused',    stop: null             },
     idle:    { start: null,          loop: 'blinking', stop: null        }
   };
 
@@ -84,37 +88,130 @@
   /* clip -> the frame a loop of it is entered on, when not frame 0 */
   var ENTRY = { blinking: IDLE_ENTRY };
 
+  /* The pose a clip begins and ends in. A clip that begins in the pose on
+     show is cut to directly; any other join is dipped. */
+  var ENDS = {
+    blinking: ['rest', 'rest'], talk_start: ['rest', 'rest'], talking: ['rest', 'rest'], talk_stop: ['rest', 'rest'],
+    wave_start: ['rest', 'waving'], waving: ['waving', 'waving'], wave_stop: ['waving', 'rest'],
+    happy_start: ['rest', 'happy'], happy: ['happy', 'happy'], happy_stop: ['happy', 'rest'],
+    celebrate_start: ['rest', 'cheer'], celebrating: ['cheer', 'cheer'], celebrate_stop: ['happy', 'rest'],
+    confused: ['confused', 'confused']
+  };
+  var DIP_DOWN = 80, DIP_UP = 190;      /* ms: into the dip, and up out of it */
+  var DIP_Y = 0.10, DIP_X = 0.05;       /* how much shorter and wider at its foot */
+
+  /* The part of a cell the bird is ever in, in cell px (every used cell of
+     every sheet fits it), and the line its feet are on. */
+  var CELL = 512, BOX = { x: 60, y: 24, w: 396, h: 432 }, FEET = { x: 256, y: 448 };
+
   function url(clip) { return BASE + clip + SUFFIX; }
 
-  /* ---- preloading -------------------------------------------------------
-     These sheets are big -- the confused loop alone is 3584x3072, ~44MB decoded --
-     and a background-image switched to a sheet that is still downloading,
-     or not yet decoded, paints NOTHING until it is: the bird blinks out for
-     a frame or more. So every sheet is fetched AND decoded up front, the
-     Image is kept so the browser keeps the resource, and the player never
-     switches to a sheet until it is ready (see play). A sheet that fails
-     still settles, because a missing bird must not stop the lesson -- it is
-     marked unusable and the player holds the frame it has instead. */
-  var sheets = Object.create(null);    /* clip -> { img, ready, ok, promise } */
-  function load(clip) {
-    var s = sheets[clip];
-    if (s) return s.promise;
-    var img = new Image();
-    s = sheets[clip] = { img: img, ready: false, ok: false, promise: null };
-    s.promise = new Promise(function (resolve) {
-      function done(ok) { s.ready = true; s.ok = ok; resolve(clip); }
+  /* ---- loading -----------------------------------------------------------
+     A sheet is fetched, then the cells the clip uses are cut out of it, a few
+     milliseconds at a time so the loading screen keeps moving, and the sheet
+     itself is let go. The cells are kept for good: a decoded picture the
+     browser is free to drop is a picture it may have to decode again in the
+     middle of a jump. They are kept no bigger than this screen can show.
+       load(clip) resolves true when every cell is ready and false when the
+     sheet could not be had; a failure is forgotten, so asking again tries
+     again (js/loader.js does). */
+  var SLICE = 7;                       /* ms of cutting before a frame is let by */
+  var MAX_SHARE = 0.48;                /* the bird's tallest, of the 16:9 frame  */
+  var local = false;
+  try { local = global.location.protocol === 'file:'; } catch (e) {}
+
+  var keepScale = 0;
+  function scaleKept() {
+    if (keepScale) return keepScale;
+    var sc = global.screen || {};
+    var w = Math.max(sc.width || 0, sc.height || 0, global.innerWidth || 0) || 1920;
+    var h = Math.min(sc.width || 1e5, sc.height || 1e5);
+    var tall = Math.max(global.innerHeight || 0, h < 1e5 ? h : 0) || 1080;
+    var need = Math.min(tall, w * 9 / 16) * MAX_SHARE * (global.devicePixelRatio || 1);
+    return (keepScale = Math.max(0.5, Math.min(1, Math.ceil(need / CELL * 16) / 16)));
+  }
+
+  function fetchSheet(src) {
+    /* over http the bytes are decoded off the main thread */
+    if (!local && global.fetch && global.createImageBitmap) {
+      return global.fetch(src).then(function (r) {
+        if (!r.ok) throw new Error(r.status + ' ' + src);
+        return r.blob();
+      }).then(function (b) { return global.createImageBitmap(b); });
+    }
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
       img.onload = function () {
-        if (!img.decode) { done(true); return; }
-        img.decode().then(function () { done(true); }, function () { done(true); });
+        /* decoded once, whole: cut from the image itself, every cell could
+           mean decoding it over again */
+        function got() {
+          if (!global.createImageBitmap) { resolve(img); return; }
+          global.createImageBitmap(img).then(resolve, function () { resolve(img); });
+        }
+        if (img.decode) img.decode().then(got, got); else got();
       };
-      img.onerror = function () { done(false); };
-      img.src = url(clip);
+      img.onerror = function () { reject(new Error(src)); };
+      img.src = src;
+    });
+  }
+  /* One cell, as pixels of its own. */
+  function cutCell(sheet, cols, cell) {
+    var k = scaleKept();
+    var sx = (cell % cols) * CELL + BOX.x, sy = ((cell / cols) | 0) * CELL + BOX.y;
+    /* kept full size: copied straight out, the cheapest way there is */
+    if (k === 1 && sheet.close) {
+      return global.createImageBitmap(sheet, sx, sy, BOX.w, BOX.h).catch(function () { return drawCell(sheet, sx, sy, k); });
+    }
+    return Promise.resolve(drawCell(sheet, sx, sy, k));
+  }
+  function drawCell(sheet, sx, sy, k) {
+    var c = document.createElement('canvas');
+    c.width = Math.round(BOX.w * k);
+    c.height = Math.round(BOX.h * k);
+    var x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(sheet, sx, sy, BOX.w, BOX.h, 0, 0, c.width, c.height);
+    if (!global.createImageBitmap) return Promise.resolve(c);
+    return global.createImageBitmap(c).then(function (b) { c.width = c.height = 0; return b; }, function () { return c; });
+  }
+  function usedCells(clip) {
+    var s = SHEETS[clip], seen = {}, list = [];
+    for (var i = 0; i < s[0]; i++) {
+      var c = s[3] ? s[3][i] : i;
+      if (!seen[c]) { seen[c] = true; list.push(c); }
+    }
+    return list;
+  }
+  function breathe() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  }
+
+  var sheets = Object.create(null);    /* clip -> { cells, ready, promise } */
+  function load(clip) {
+    if (sheets[clip]) return sheets[clip].promise;
+    var s = sheets[clip] = { cells: Object.create(null), ready: false, promise: null };
+    s.promise = fetchSheet(url(clip)).then(function (sheet) {
+      var todo = usedCells(clip), cols = SHEETS[clip][1];
+      var since = performance.now();
+      function next() {
+        if (!todo.length) return null;
+        var cell = todo.shift();
+        return cutCell(sheet, cols, cell).then(function (b) {
+          s.cells[cell] = b;
+          if (performance.now() - since < SLICE) return next();
+          return breathe().then(function () { since = performance.now(); return next(); });
+        });
+      }
+      return Promise.resolve(next()).then(function () {
+        if (sheet.close) sheet.close();
+        s.ready = true;
+        return true;
+      });
+    }).catch(function () {
+      delete sheets[clip];
+      return false;
     });
     return s.promise;
-  }
-  function preload(clips) {
-    var list = (clips || Object.keys(SHEETS)).filter(function (c) { return SHEETS[c]; });
-    return Promise.all(list.map(load));
   }
 
   /* ---- the player ------------------------------------------------------- */
@@ -127,92 +224,138 @@
     el.setAttribute('aria-hidden', 'true');   /* the bird is decoration; the */
                                               /* line it says is the content */
 
+    /* the bird's own picture, filling the element */
+    function picture(host) {
+      var c = document.createElement('canvas');
+      c.className = 'mascot__pic';
+      host.appendChild(c);
+      return { canvas: c, ctx: c.getContext('2d') };
+    }
+    var pic = picture(el);
+
     var raf = 0;
-    var cur = null;        /* { clip, cols, rows, frames, seq, loop, from, live, blind, t0, onEnd } */
-    var shown = -1;        /* the cell currently painted                     */
+    var cur = null;        /* { clip, cols, rows, frames, seq, loop, from, live, t0, onEnd } */
+    var face = null;       /* { bmp, pose }: the cell on show, and its pose  */
+    var drawn = '';        /* what the canvas holds: cell, size and squash   */
+    var dip = null;        /* { t0, from, turned }: a pose change under way  */
     var state = null;      /* the STATES key we are holding, if any         */
     var entering = null;   /* enter()'s promise for `state`, while it holds */
-    var mirrors = [];      /* elements painted with the same frame (below)  */
+    var mirrors = [];      /* { host, pic } painted with the same frame (below) */
 
     /* ---- mirroring ------------------------------------------------------
        A jump on and off the board is played by two elements at once -- the
        bird itself and the hopper standing in for it behind the board (see
        .hopper in style.css) -- and the two swap at the top of the arc. The
-       swap is only invisible if both are showing the SAME sprite frame on
-       the frame they swap on, so rather than run a second player, the hopper
-       is dressed from this one: every write this file makes to the bird's
-       background is made to the mirror in the same statement.
-       Deliberately not a CSS custom property: the player writes background
-       straight to the element's style, and one write to two elements is both
-       cheaper and impossible to get out of step. */
-    function dress(t) {
-      t.style.backgroundImage = el.style.backgroundImage;
-      t.style.backgroundSize = el.style.backgroundSize;
-      t.style.backgroundPosition = el.style.backgroundPosition;
-    }
+       swap is only invisible if both are showing the SAME frame on the frame
+       they swap on, so rather than run a second player, the hopper is drawn
+       from this one: every frame drawn on the bird is drawn on the mirror in
+       the same statement. */
     function mirror(t) {
-      if (!t || mirrors.indexOf(t) >= 0) return;
-      mirrors.push(t);
-      dress(t);
+      if (!t) return;
+      if (mirrors.some(function (m) { return m.host === t; })) return;
+      if (!t.__pic) t.__pic = picture(t);
+      mirrors.push({ host: t, pic: t.__pic });
+      draw(true);
     }
     function unmirror(t) {
-      var i = mirrors.indexOf(t);
-      if (i >= 0) mirrors.splice(i, 1);
+      mirrors = mirrors.filter(function (m) { return m.host !== t; });
     }
 
-    /* Paint one tick: the cell its sequence names. Guarded on `shown` so a
-       60fps rAF only touches the DOM when the cell actually changes. */
-    function paint(index) {
-      if (!cur || !cur.live || cur.blind) return;
-      var cell = cur.seq ? cur.seq[index] : index;
-      if (cell === shown) return;
-      shown = cell;
-      var col = cell % cur.cols;
-      var row = (cell / cur.cols) | 0;
-      var pos =
-        (cur.cols > 1 ? (col * 100) / (cur.cols - 1) : 0) + '% ' +
-        (cur.rows > 1 ? (row * 100) / (cur.rows - 1) : 0) + '%';
-      el.style.backgroundPosition = pos;
-      for (var i = 0; i < mirrors.length; i++) mirrors[i].style.backgroundPosition = pos;
+    /* The canvas at the size it is shown at, in the screen's own pixels. */
+    var size = 0;
+    function measure() {
+      var w = el.clientWidth;
+      if (w) size = Math.max(1, Math.round(w * Math.min(global.devicePixelRatio || 1, 3)));
+      return size;
     }
+
+    /* Draw the cell on show, squashed by `k` (0: not at all) about its feet.
+       Nothing is touched when the picture would come out the same. */
+    var ids = 0, squash = 0;
+    function draw(force) {
+      if (!face || !size) return;
+      if (!face.id) face.id = ++ids;
+      var key = face.id + '|' + size + '|' + squash.toFixed(3);
+      if (!force && key === drawn) return;
+      drawn = key;
+      onto(pic);
+      for (var i = 0; i < mirrors.length; i++) onto(mirrors[i].pic);
+    }
+    function onto(p) {
+      var x = p.ctx, u = size / CELL;
+      if (p.canvas.width !== size) { p.canvas.width = p.canvas.height = size; }
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.clearRect(0, 0, size, size);
+      x.imageSmoothingQuality = 'high';
+      x.setTransform(u * (1 + DIP_X * squash), 0, 0, u * (1 - DIP_Y * squash), FEET.x * u, FEET.y * u);
+      x.drawImage(face.bmp, BOX.x - FEET.x, BOX.y - FEET.y, BOX.w, BOX.h);
+    }
+    if (global.ResizeObserver) new ResizeObserver(function () { measure(); draw(); }).observe(el);
+    else global.addEventListener('resize', function () { measure(); draw(); });
+
+    /* Put tick `index` of the clip on show. */
+    function paint(index) {
+      if (!cur || !cur.live) return;
+      var cell = cur.seq ? cur.seq[index] : index;
+      var bmp = sheets[cur.clip].cells[cell];
+      if (!face || face.bmp !== bmp) face = { bmp: bmp, pose: null };
+      var ends = ENDS[cur.clip];
+      face.pose = cur.loop ? ends[0] : index === cur.frames - 1 ? ends[1] : index === 0 ? ends[0] : null;
+      if (!size) measure();
+      draw();
+    }
+
+    function now() { return performance.now(); }
+    function calm() { return !!(global.Motion && global.Motion.reducedMotion && global.Motion.reducedMotion()); }
 
     function tick() {
-      if (!cur) { raf = 0; return; }
+      raf = 0;
+      if (!cur && !dip) return;
+      var t = now();
+      if (dip) {
+        var d = t - dip.t0;
+        if (d < DIP_DOWN && !dip.turned) {
+          var a = d / DIP_DOWN;
+          squash = dip.from + (1 - dip.from) * a * a;
+          draw();
+          raf = requestAnimationFrame(tick);
+          return;                                /* the old pose, going down */
+        }
+        if (!dip.turned) {                       /* the foot of it: the new pose */
+          dip.turned = t;
+          if (cur && cur.live) cur.t0 = t;
+        }
+        var b = Math.min(1, (t - dip.turned) / DIP_UP);
+        squash = Math.pow(1 - b, 3);
+        if (b >= 1) { dip = null; squash = 0; }
+      }
+      if (!cur) return;
       /* Still waiting on its sheet: the last frame painted stays up, and
          the clock has not started -- see play. */
-      if (!cur.live) { raf = requestAnimationFrame(tick); return; }
-      var elapsed = performance.now() - cur.t0;
-      var n = Math.floor(elapsed / (1000 / FPS));
+      if (!cur.live) { draw(); raf = requestAnimationFrame(tick); return; }
+      var n = Math.floor((t - cur.t0) / (1000 / FPS));
 
       if (n >= cur.frames && !cur.loop) {
         paint(cur.frames - 1);                 /* rest on the last frame */
         var done = cur.onEnd;
         cur.onEnd = null;
-        raf = 0;
+        if (dip) raf = requestAnimationFrame(tick);
         if (done) done();
         return;
       }
       paint(cur.loop ? (cur.from + n) % cur.frames : Math.min(n, cur.frames - 1));
-      raf = requestAnimationFrame(tick);
+      if (!raf) raf = requestAnimationFrame(tick);
     }
 
-    /* Put the clip's sheet on the bird, on its first frame, in one go --
-       image, size, cell and the mirrors with it -- and start its clock. Only
-       ever called once the sheet is decoded, so there is never a frame in
-       which the element shows a sheet it cannot paint. A sheet that failed
-       to load is never put up at all: the bird holds the frame it has. */
+    /* Start the clip, all its cells being ready: at once where it begins in
+       the pose on show, out of a dip where it does not. */
     function goLive(c) {
       c.live = true;
-      c.t0 = performance.now();
-      shown = -1;
-      var s = sheets[c.clip];
-      /* A sheet that never loaded: its cells, read off the sheet still
-         showing, would be noise. */
-      if (s && !s.ok) { c.blind = true; return; }
-      el.style.backgroundImage = 'url("' + url(c.clip) + '")';
-      el.style.backgroundSize = (c.cols * 100) + '% ' + (c.rows * 100) + '%';
-      paint(c.loop ? c.from : 0);
-      mirrors.forEach(dress);        /* the new sheet, not just the new cell */
+      c.t0 = now();
+      var joins = !face || face.pose === ENDS[c.clip][0] || calm();
+      if (dip && !dip.turned) return;           /* already going down: it comes up in this one */
+      if (joins) { paint(c.loop ? c.from : 0); return; }
+      dip = { t0: c.t0, from: squash, turned: 0 };
     }
 
     /* Play one clip. Resolves when a one-shot reaches its last frame; a loop
@@ -240,7 +383,6 @@
         loop: !!v.loop,
         from: v.loop ? ((v.from != null ? v.from : ENTRY[clip]) | 0) % sheet[0] : 0,
         live: false,
-        blind: false,
         t0: 0,
         onEnd: null
       };
@@ -249,7 +391,7 @@
          clip then starts from its own first frame. */
       var s = sheets[clip];
       if (s && s.ready) goLive(c);
-      else load(clip).then(function () { if (cur === c && !c.live) goLive(c); });
+      else load(clip).then(function (ok) { if (ok && cur === c && !c.live) goLive(c); });
 
       if (v.loop) {
         raf = requestAnimationFrame(tick);
@@ -306,6 +448,7 @@
 
     function stop() {
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      dip = null; squash = 0;
       if (cur && cur.onEnd) { var abandoned = cur.onEnd; cur.onEnd = null; abandoned(); }
       cur = null;
       state = null;
@@ -360,7 +503,7 @@
     SHEETS: SHEETS,
     STATES: STATES,
     url: url,
-    preload: preload,
+    load: load,
     create: create
   };
 })(window);

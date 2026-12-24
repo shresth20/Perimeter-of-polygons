@@ -47,7 +47,11 @@ var GameAudio = (function (global) {
   try { local = global.location.protocol === 'file:'; } catch (e) {}
   /* Bytes, decoded by the context: the way every clip is played, unless
      this turns out to be impossible (see probe). */
-  var byBuffer = !!AC && !local && typeof global.fetch === 'function';
+  var canFetch = !local && typeof global.fetch === 'function';
+  var byBuffer = !!AC && canFetch;
+  function playsOpus() {
+    try { return !!new global.Audio().canPlayType('audio/webm; codecs="opus"'); } catch (e) { return false; }
+  }
 
   /* ---- the context ------------------------------------------------------ */
   /* Made by the first tap (see wake): a context made before one starts
@@ -196,10 +200,12 @@ var GameAudio = (function (global) {
   var probed = null;
   function probe(url) {
     if (!probed) {
-      probed = decode(url).then(function (buf) {
-        if (!buf) byBuffer = false;
-        return byBuffer;
-      });
+      /* from its bytes, never through decode(): a clip asked for before it
+         was here is waiting, in there, for the very load that is waiting for
+         this answer */
+      probed = decodeBytes(bytes[url].slice(0)).then(function (buf) {
+        if (!decoded.has(url)) remember(url, buf);
+      }, function () { byBuffer = false; }).then(function () { return byBuffer; });
     }
     return probed;
   }
@@ -258,12 +264,14 @@ var GameAudio = (function (global) {
 
   /* ---- loading ---------------------------------------------------------- */
   /* load(url): the clip fetched (or, without fetch, readied by an element).
-     Resolves true when it is here and playable, false when it is missing. */
+     Resolves true when it is here, false when it is missing. A browser that
+     cannot play WebM/Opus at all is not missing a file: the lesson runs
+     there on its written words. */
   function load(url) {
     if (!url) return Promise.resolve(false);
     if (bytes[url]) return Promise.resolve(true);
     if (fetching[url]) return fetching[url];
-    var p = fetching[url] = (byBuffer ? fetchBytes(url, FETCH_TRIES) : elementReady(url))
+    var p = fetching[url] = (canFetch ? fetchBytes(url, FETCH_TRIES) : playsOpus() ? elementReady(url) : Promise.resolve(true))
       .then(function (ok) {
         delete fetching[url];
         /* the first clip in also tells whether this browser decodes them */

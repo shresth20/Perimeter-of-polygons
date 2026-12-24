@@ -40,23 +40,27 @@
      said on a right answer, `reveal` when the answer is shown after three
      wrong tries; the light walks the sides as each gets to its adding
      (`toldAt`, REVEAL_AT).
-       Every side has its length written on -- all four of the rectangle's
-     too -- and sides of one length share one ink. The triangle is drawn a
-     size up (12 : 9 : 15, 25 figure units to the cm). */
+       Only the lengths the learner needs are written on (`written`, by
+     side): one length and one breadth of the rectangle, one side of the
+     square, all three of the triangle -- the equal sides are theirs to work
+     out. Sides of one length still share one ink. The other lengths are
+     laid out but never shown, so in the walk each number is still lifted
+     from beside its own side. The triangle is drawn a size up (12 : 9 : 15,
+     25 figure units to the cm). */
   var MID_X = 500, ASIDE_X = 270;
   var WALK_PER_SIDE = 1.0;   /* s: the light's pace round the boundary -- a side a length's carry (Beats.termFly) */
   var QS = [
     /* 300 x 188 (8 : 5): narrow enough that its right-hand "5 cm" stays
        clear of the bird beside it */
-    { pts: S.rect(350, 116, 300, 188), sum: [8, 5, 8, 5], total: 26,
+    { pts: S.rect(350, 116, 300, 188), sum: [8, 5, 8, 5], written: [0, 3], total: 26,
       ask: 'b1Ask', opts: [13, 40, 26], right: 2,
       wrong: { 13: { key: 'b1Wrong13', at: 'has four' }, 40: { key: 'b1Wrong40', at: 'add the sides' } },
       told: 'b1Right', toldAt: 'sum of all', reveal: 'b1Reveal' },
-    { pts: S.rect(386, 96, 228, 228), sum: [15, 15, 15, 15], total: 60,
+    { pts: S.rect(386, 96, 228, 228), sum: [15, 15, 15, 15], written: [3], total: 60,
       ask: 'b2Ask', opts: [30, 60, 225], right: 1,
       wrong: { 30: { key: 'b2Wrong30', at: 'has four' }, 225: { key: 'b2Wrong225', at: 'add the sides' } },
       told: 'b2Right', toldAt: 'sum of all', reveal: 'b2Reveal' },
-    { pts: [{ x: 350, y: 97.5 }, { x: 650, y: 97.5 }, { x: 650, y: 322.5 }], sum: [12, 9, 15], total: 36,
+    { pts: [{ x: 350, y: 97.5 }, { x: 650, y: 97.5 }, { x: 650, y: 322.5 }], sum: [12, 9, 15], written: [0, 1, 2], total: 36,
       ask: 'b3Ask', opts: [36, 45, 27], right: 0,
       wrong: { 45: { key: 'b3Wrong45', at: 'Add 12' }, 27: { key: 'b3Wrong27', at: 'has three' } },
       told: 'b3Right', toldAt: '12 + 9', reveal: 'b3Reveal' }
@@ -119,7 +123,7 @@
     return Flow.anim(K.collapseHeader(true))
       .then(function () { return Flow.anim(Beats.drawShape(shape, { time: i === 0 ? 2.0 : 1.6 })); })
       .then(function () { return Flow.wait(SHORT); })
-      .then(function () { return Flow.anim(Beats.labelsIn(shape.labels)); })
+      .then(function () { return Flow.anim(Beats.labelsIn(q.written.map(function (k) { return shape.labels[k]; }))); })
       .then(function () { return Flow.wait(BEAT); })
       /* to the left, making room for the bird */
       .then(function () { return Flow.anim(Beats.moveGroup(g, { x: dx }, 0.9, 'power3.inOut')); })
@@ -308,9 +312,73 @@
      its perimeter is 2 × (l + b)." begins its rule is written on one line
      under the shape -- "Perimeter: 2 × (l + b)" -- and then read along with
      the voice: "Perimeter:" lights up on "perimeter", "2" on "two", "×" on
-     "times", "(" on "open bracket", and so on. Then the bird's own lines:
-     as "...made of straight sides." is said, every side of the three shapes
-     breathes; then the sum of the sides, for any polygon. */
+     "times", "(" on "open bracket", and so on. Then the bird's own two
+     lines, each acted out on all three shapes at once while it is said
+     (tracePolygons, addPolygons). */
+  /* ---- the bird's two lines, acted out on the three shapes -----------------
+     Both run on the recording's clock, over the words they show, and on the
+     three shapes together: a shape's sides share out the time, so all three
+     close on the same word whether they have three sides or four. */
+  var TRACE = { key: 'b4Polygon', from: 'polygon', to: 'sides' };
+  var ADD = { key: 'b4Sum', from: 'sum of all', to: 'perimeter' };
+  var TRACE_W = 10;          /* a traced side's stroke (5 at rest) */
+  function phraseSecs(p) { return Math.max(1.2, (K.voiceAt(p.key, p.to) - K.voiceAt(p.key, p.from)) / 1000); }
+
+  /* "A polygon is a closed shape made of straight sides.": the straight
+     sides highlighted one after another, corner to corner, each left thick
+     and golden, until the last one closes the shape. */
+  function tracePolygons(shapes, secs) {
+    var all = shapes.reduce(function (a, s) { return a.concat(s.sides); }, []);
+    var tl = M.timeline({ willChange: all, willChangeValue: 'stroke-width' });
+    shapes.forEach(function (s) {
+      var each = secs / s.n;
+      s.sides.forEach(function (side, k) {
+        tl.call(function () { side.classList.add('is-tapped'); }, null, M.gap(each * k));
+        tl.to(side, { strokeWidth: TRACE_W, autoRound: false, duration: M.dur(Math.min(0.32, each)), ease: 'power2.out' }, M.gap(each * k));
+      });
+    });
+    return tl;
+  }
+  /* "The sum of all the side lengths gives the perimeter of any polygon!":
+     a light runs round every shape; as it sets off along a side that side
+     swells and its letter pops (the lengths, added one by one), and once
+     walked the side is left golden -- so on "perimeter" the whole boundary
+     is lit, and each card's own rule is lit with it. */
+  function addPolygons(cards, secs) {
+    return Promise.all(cards.map(function (c) {
+      return Flow.anim(Beats.walk(c.shape, secs, {
+        ease: 'none',
+        /* through Flow, so a skip lands the swell before the sides are settled */
+        onEnter: function (k) { K.quiet(Flow.anim(Beats.lightSide(c.shape, k, { label: true }))); },
+        onSide: function (k) { c.shape.sides[k].classList.add('is-tapped'); }
+      }));
+    })).then(function () { lightRules(cards, true); });
+  }
+  function lightRules(cards, on) {
+    cards.forEach(function (c) {
+      [c.sub].concat(c.marks).forEach(function (m) { m.classList.toggle('is-said', on); });
+      if (on) K.quiet(Flow.anim(liftMark(c.sub)));
+    });
+  }
+  /* The shapes back in their own inks, the rules unlit. */
+  function settlePolygons(cards) {
+    lightRules(cards, false);
+    return Promise.all(cards.map(function (c) {
+      c.shape.sides.forEach(function (s) { s.classList.remove('is-tapped'); });
+      return Flow.anim(Beats.unlightAll(c.shape));
+    }));
+  }
+  /* A line said while `act` plays from the words p.from; both over, a
+     moment's look, and the shapes are settled again. */
+  function sayActed(p, mood, cards, act) {
+    var acting = null, secs = phraseSecs(p);
+    K.onPhrase(p.key, p.from, function () { acting = act(secs); return acting; });
+    return K.say(p.key, mood)
+      .then(function () { return acting; })
+      .then(function () { return Flow.wait(BEAT); })
+      .then(function () { return settlePolygons(cards); });
+  }
+
   function sceneSummary() {
     var grid = h('div', 'grid grid--3 grid--kinds grid--named grid--formulas', dom.layer);
     layerNodes.push(grid);
@@ -355,13 +423,13 @@
       })
       .then(function () { return Flow.wait(BEAT); })
       .then(function () {
-        var sides = cards.reduce(function (a, c) { return a.concat(c.shape.sides); }, []);
-        K.onPhrase('b4Polygon', 'straight sides', function () { return Flow.anim(Beats.partPulse(sides, 1)); });
-        return K.say('b4Polygon');
+        return sayActed(TRACE, null, cards, function (secs) {
+          return Flow.anim(tracePolygons(cards.map(function (c) { return c.shape; }), secs));
+        });
       })
-      .then(function () { return Flow.wait(BEAT); })
-      .then(function () { return K.say('b4Sum', 'happy'); })
-      .then(function () { return Flow.wait(BEAT); })
+      .then(function () {
+        return sayActed(ADD, 'happy', cards, function (secs) { return addPolygons(cards, secs); });
+      })
       .then(function () { return K.handOver(); });
   }
 
